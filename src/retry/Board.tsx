@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { RetryStormState } from "../sim/retryStorm";
-import { modules, pads } from "./campaign";
+import { modules, maps } from "./campaign";
 import { paintBoard } from "./renderer";
 export function Board({
 	state,
@@ -69,7 +69,7 @@ export function Board({
 	return (
 		<div className="rs-map">
 			<canvas ref={canvas} aria-label="Дорога пакетов от входа до шлюза" />
-			{pads.map((p, i) => (
+			{maps[state.level].pads.map((p, i) => (
 				<button
 					type="button"
 					className="rs-pad"

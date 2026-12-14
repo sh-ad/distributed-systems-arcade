@@ -41,6 +41,12 @@ function fight(
 }
 
 describe("Retry Storm / оборона шлюза", () => {
+	it("позволяет защитить шлюз в трёх поздних миссиях", () => {
+		for (const level of [4, 5, 6] as const) {
+			const result = fight(level, 1207, [[0,"dedup"],[1,"batch"],[3,"cooler"],[4,"worker"],[5,"worker"]]);
+			expect(won(result), "Миссия " + level).toBe(true);
+		}
+	});
 	it("открывает восемь модулей за три миссии; оплачивает только доступные площадки", () => {
 		expect(Object.keys(modules)).toHaveLength(8);
 		let s = init(1, 1);

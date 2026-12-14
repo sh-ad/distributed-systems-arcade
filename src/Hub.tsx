@@ -1,6 +1,8 @@
+import { missions as retryMissions } from "./retry/campaign";
+import { ReceiptDetails } from "./ScoreReceipt";
 import { readPlayer } from "./player";
 import { ScoreCheck } from "./ScoreCheck";
-import { bestScore, clearScores } from "./score";
+import { bestScore, clearScores, savedReceipts } from "./score";
 import { gameBriefs, type ArcadeGame } from "./ui/gameBriefs";
 import { readNetworkProgress, networkKey } from "./networkProgress";
 import { useMemo, useState, type ReactNode } from "react";
@@ -29,16 +31,6 @@ import { clearGameIntros } from "./ui/GameEntry";
 import { resetFirstRoundGuides } from "./ui/FirstRoundGuide";
 import { ArcadeTopbar } from "./ui/ArcadeTopbar";
 export const levels = roundNames;
-export const concepts = [
-	"Повторная доставка",
-	"Идентификатор платежа",
-	"Поздние повторы",
-];
-const definitions = [
-	"Очередь может прислать тот же платёж ещё раз. У доставок разные номера, а ID платежа сохраняется.",
-	"Два платежа на одну сумму различаются по ID. Проверяй, был ли начислен именно этот платёж.",
-	"Повтор может прийти после нескольких других платежей. Решение о начислении зависит от всей смены.",
-];
 export function Hub({
 	profile,
 	start,
@@ -186,12 +178,12 @@ export function Hub({
 			id: "rs-hub",
 			label: nextRetry > 1 ? "Продолжить" : "Играть",
 			play: () => startRetry(nextRetry),
-			progress: retryCount ? `Пройдено уровней: ${retryCount} из 3` : undefined,
-			extra: ([1, 2, 3] as const)
-				.filter((l) => retry.medals[l] && l !== nextRetry)
+			progress: retryCount ? `Пройдено уровней: ${retryCount} из 6` : undefined,
+			extra: ([1, 2, 3, 4, 5, 6] as const)
+				.filter((l) => l !== nextRetry)
 				.map((l) => (
 					<button type="button" key={l} onClick={() => startRetry(l)}>
-						Уровень {l} ↻
+						Миссия {l} · {retryMissions[l].title}
 					</button>
 				)),
 		},
@@ -206,7 +198,7 @@ export function Hub({
 			extra: (
 				<details>
 					<summary>Уровни</summary>
-					{([2, 3] as const).map((l) => (
+					{([2, 3, 4, 5, 6] as const).map((l) => (
 						<button
 							type="button"
 							key={l}
@@ -263,7 +255,7 @@ export function Hub({
 			<ArcadeTopbar
 				action={
 					<nav className="arcade-hub-tabs" aria-label="Разделы зала">
-						{["Играть", "Рекорды", "Словарь"].map((x) => (
+						{["Играть", "Рекорды"].map((x) => (
 							<button
 								type="button"
 								key={x}
@@ -314,10 +306,6 @@ export function Hub({
 							</article>
 						))}
 					</div>
-					<details className="future">
-						<summary>Ещё 6 игр в разработке</summary>Shard Master · Transaction
-						Heist · Compaction Tetris · Replica Rush · Timekeeper · Split Brain
-					</details>
 				</>
 			) : (
 				<section className="archive">
@@ -328,6 +316,7 @@ export function Hub({
                             return <p key={game}>{gameBriefs[game].name} · <strong>{score ?? "Ещё нет результата"}</strong></p>;
 						})}
 					<ScoreCheck />
+                    {savedReceipts().map(({game, run}, i) => <ReceiptDetails key={game + "-" + run.start + "-" + i} game={game} receipt={run} archived />)}
                     </section>}
 					{tab === "Рекорды" && releaseCount > 0 && (
 						<p data-testid="release-campaign-score">
@@ -384,7 +373,7 @@ export function Hub({
 					{tab === "Рекорды" && !hasRecords && (
 						<p>Заверши смену. Здесь появятся твои результаты.</p>
 					)}
-					{tab === "Рекорды" ? (
+					{
 						records.map((a) => (
 							<article key={[a.level, a.seed, a.mode].join("-")}>
 								<b>{levels[a.level - 1]}</b>
@@ -393,28 +382,7 @@ export function Hub({
 								</span>
 								<strong>{a.score} / 1000</strong>
 							</article>
-						))
-					) : records.length === 0 ? (
-						<p>
-							Заверши смену Exactly Once, чтобы открыть понятие и пример из
-							своей игры.
-						</p>
-					) : (
-						concepts.map((c, i) => {
-							const example = records.find((a) => a.level === i + 1);
-							return (
-								example && (
-									<article key={c}>
-										<b>{c}</b>
-										<div>
-											<p>{definitions[i]}</p>
-											<small>{example.incident}</small>
-										</div>
-									</article>
-								)
-							);
-						})
-					)}
+						))}
 					{tab === "Рекорды" &&
 						Object.values(profile.failures).map(
 							(t) =>

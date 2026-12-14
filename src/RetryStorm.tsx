@@ -12,7 +12,7 @@ import {
 	type RetryStormAction,
 } from "./sim/retryStorm";
 import { Board } from "./retry/Board";
-import { missions, modules, type Kind, type Level } from "./retry/campaign";
+import { missions, modules, waveEvent, type Kind, type Level } from "./retry/campaign";
 import { useWaveClock } from "./retry/input";
 import { Result } from "./retry/Result";
 import { medalFor } from "./retry/metrics";
@@ -93,6 +93,7 @@ export function RetryStorm({
 	}, [s]);
 	function act(a: RetryStormAction) {
 		if (!blocked) {
+            if (!profile.muted && (a.type === "startWave" || a.type === "vent" || a.type === "overclock")) sound();
 			note("");
 			set((old) => applyRetryStormAction(old, a));
 		}
@@ -151,14 +152,14 @@ export function RetryStorm({
 			<ArcadeTopbar
 				title="Retry Storm"
 				onHome={onHome}
-				progress={"Миссия " + s.level + " / 3"}
+				progress={"Миссия " + s.level + " / 6"}
 				action={
 					<>
 						<button
 							type="button"
 							aria-label={profile.muted ? "Включить звук" : "Выключить звук"}
 							aria-pressed={!profile.muted}
-							onClick={() => setProfile((p) => ({ ...p, muted: !p.muted }))}
+							onClick={() => { if (profile.muted) sound(); setProfile((p) => ({ ...p, muted: !p.muted })); }}
 						>
 							{profile.muted ? "Звук выкл." : "Звук вкл."}
 						</button>
@@ -176,7 +177,7 @@ export function RetryStorm({
 			/>
 			{s.phase === "results" && !replay ? (
 				<Result
-                    receipt={<ScoreReceipt game="retry-storm" points={Math.round(1000 * s.metrics.answered / Math.max(1, s.metrics.originals))} />}
+                    receipt={<ScoreReceipt game="retry-storm" round={s.level} points={Math.round(1000 * s.metrics.answered / Math.max(1, s.metrics.originals))} />}
 					state={s}
 					restart={restart}
 					replay={() => {
@@ -185,7 +186,7 @@ export function RetryStorm({
 						focus(null);
 					}}
 					next={() => {
-						if (s.level < 3) onLevel((s.level + 1) as Level, s.seed);
+						if (s.level < 6) onLevel((s.level + 1) as Level, s.seed);
 					}}
 					home={onHome}
 				/>
@@ -194,6 +195,7 @@ export function RetryStorm({
 					<header className="rs-head">
 						<div>
 							<h1>{mission.title}</h1>
+                            <p><strong>{waveEvent(s.level, shown.waveIndex).title}.</strong> {waveEvent(s.level, shown.waveIndex).detail}</p>
 							<p>
 								Удержи шлюз и ответь {Math.round(mission.goal * 100)}% клиентов.
 							</p>
@@ -230,7 +232,7 @@ export function RetryStorm({
 						<div className="rs-map-caption">
 							<span className="rs-logical">◇ Заявка</span>
 							<span className="rs-copy">◎ Копия</span>
-							{s.level === 3 && <span>⬡ Тяжёлая</span>}
+							{s.level >= 3 && <span>⬡ Тяжёлая</span>}
 							<span className="rs-temp">
 								Горячие башни <b>{risky}</b>
 							</span>

@@ -33,6 +33,7 @@ try {
 			await page.reload();
 			await action("field").waitFor();
 		}
+		const codes = [];
 		for (const level of [1, 2, 3]) {
 			await start(level);
 			const seen = new Set();
@@ -53,6 +54,7 @@ try {
 			assert.equal(await action("result").getAttribute("data-success"), "true");
 			const receipt = page.getByRole("region", {name: "Итоги партии"});
 			await page.waitForFunction(() => /^[0-9A-V]{6}$/.test(document.querySelector(".score-receipt code")?.textContent ?? ""));
+			codes.push(await receipt.locator("code").innerText());
 			assert.match(await receipt.innerText(), /Игрок Ирина Ли/);
 			assert.match(await receipt.innerText(), /Очки за партию 1000/);
 			await page.getByText("Разобрать решения", { exact: false }).click();
@@ -72,7 +74,15 @@ try {
 		await page.getByRole("button", { name: "Повторить эту очередь" }).click();
 		await action("credit").waitFor();
 		await back();
+		await page.reload();
 		await page.getByRole("button", { name: "Рекорды" }).click();
+		for (const code of codes) {
+			const entry = page.locator(".score-receipt").filter({has: page.getByText(code, {exact:true})});
+			await entry.first().waitFor();
+			assert.match(await entry.first().innerText(), /Игрок Ирина Ли/);
+			assert.match(await entry.first().innerText(), /Запуск.*UTC/);
+			assert.match(await entry.first().innerText(), /Время игры/);
+		}
 		await page
 			.getByRole("button", {
 				name: /Разобрать.*попытку|Разобрать смену|Разобрать$/,

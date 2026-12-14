@@ -74,7 +74,7 @@ export function Result({
 				<button type="button" data-testid="rs-replay" onClick={replay}>
 					Посмотреть запись
 				</button>
-				{win && s.level < 3 && (
+				{win && s.level < 6 && (
 					<button type="button" data-testid="rs-next-level" onClick={next}>
 						Следующая миссия
 					</button>

@@ -1,3 +1,4 @@
+import { batchLevels } from "./levelConfig";
 import type { BatchBlastLevel as Level } from "./levelConfig";
 import type { BatchBlastResult } from "./metrics";
 import { readTape, type BatchTape } from "./replay";
@@ -31,7 +32,7 @@ export function readBatchProgress(): BatchProgress {
 				? p.bests.filter(
 						(a: Award) =>
 							a &&
-							[1, 2, 3].includes(a.level) &&
+							(batchLevels as readonly number[]).includes(a.level) &&
 							Number.isInteger(a.seed) &&
 							Number.isFinite(a.score) &&
 							Object.hasOwn(medalText, a.medal),

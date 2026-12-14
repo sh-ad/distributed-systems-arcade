@@ -107,6 +107,8 @@ try {
 		await press("start");
 		await done();
 		assert.equal(await $("result").getAttribute("data-success"), "true");
+		const waitForCode = () => page.waitForFunction(() => /^[0-9A-V]{6}$/.test(document.querySelector(".score-receipt code")?.textContent ?? ""));
+		await waitForCode();
 		const result = await $("result").innerText();
 		assert.match(result, /18 из 18/);
 		const finish = Number(await $("game").getAttribute("data-tick"));
@@ -117,6 +119,7 @@ try {
 		await scrub.fill("1");
 		assert.equal(await $("game").getAttribute("data-tick"), "1");
 		await press("exit-replay");
+		await waitForCode();
 		assert.equal(await $("result").innerText(), result);
 		await press("next-level");
 		await $("start").waitFor();

@@ -1,10 +1,7 @@
 import { fixedTower, type RetryStormState } from "../sim/retryStorm";
 import {
 	modules,
-	pads,
-	positionAt,
-	route,
-	routeLength,
+	maps, type Level,
 	type Point,
 } from "./campaign";
 
@@ -38,7 +35,8 @@ function path(ctx: Ctx, points: readonly Point[]) {
 		else ctx.lineTo(p.x, p.y);
 	}
 }
-function mapLayer(c: Ctx) {
+function mapLayer(c: Ctx, level: Level) {
+	const {route,routeLength,positionAt} = maps[level];
 	c.fillStyle = "#172d3a";
 	c.fillRect(0, 0, 800, 352);
 	c.strokeStyle = "#213d49";
@@ -112,12 +110,12 @@ function mapLayer(c: Ctx) {
 	}
 	c.fillStyle = "#a6c4ce";
 	c.font = "600 13px system-ui";
-	c.fillText("Вход", 9, 177);
+	c.fillText("Вход", 9, route[0].y - 26);
 	c.textAlign = "right";
-	c.fillText("Шлюз", 790, 138);
+	c.fillText("Шлюз", 790, route[route.length - 1].y - 27);
 	c.textAlign = "left";
 	c.fillStyle = "#e8b988";
-	for (const x of [780, 789, 798]) c.fillRect(x, 145, 4, 39);
+	for (const x of [780, 789, 798]) c.fillRect(x, route[route.length - 1].y - 20, 4, 39);
 }
 export function paintBoard(
 	canvas: HTMLCanvasElement,
@@ -137,7 +135,8 @@ export function paintBoard(
 	const c = canvas.getContext("2d");
 	if (!c) return;
 	c.setTransform(w / 800, 0, 0, h / 352, 0, 0);
-	mapLayer(c);
+	mapLayer(c, s.level);
+	const {pads, positionAt} = maps[s.level];
 	if (selected !== null && s.towers[selected]) {
 		const t = s.towers[selected]!,
 			p = pads[selected];

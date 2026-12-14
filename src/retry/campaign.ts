@@ -1,4 +1,5 @@
-export type Level = 1 | 2 | 3;
+export const retryLevels = [1, 2, 3, 4, 5, 6] as const;
+export type Level = typeof retryLevels[number];
 export type Kind = keyof typeof modules;
 export type Point = { x: number; y: number };
 
@@ -111,6 +112,7 @@ export const pads: readonly Point[] = [
 	{ x: 552, y: 172 },
 	{ x: 666, y: 176 },
 ];
+function createMap(route: readonly Point[], pads: readonly Point[]) {
 const segments = route
 	.slice(1)
 	.map((p, i) => ({
@@ -118,8 +120,8 @@ const segments = route
 		to: p,
 		length: Math.hypot(p.x - route[i].x, p.y - route[i].y),
 	}));
-export const routeLength = segments.reduce((n, s) => n + s.length, 0);
-export function positionAt(distance: number): Point {
+const routeLength = segments.reduce((n, s) => n + s.length, 0);
+function positionAt(distance: number): Point {
 	let rest = Math.max(0, distance);
 	for (const { from, to, length } of segments) {
 		if (rest <= length)
@@ -131,6 +133,24 @@ export function positionAt(distance: number): Point {
 	}
 	return route[route.length - 1];
 }
+return {route, pads, routeLength, positionAt};
+}
+function shiftedMap(heights: number[], platforms: number[], flip = false) {
+	const path = route.map((p,i) => ({x:p.x, y:heights[Math.floor(i / 2)]}));
+	const slots = pads.map((p,i) => ({x:p.x, y:platforms[i]}));
+	const transform = (p: Point) => ({x:p.x, y:flip ? 352 - p.y : p.y});
+	return createMap(path.map(transform), slots.map(transform));
+}
+const heights = [203,256,93,200,306,102,250,165];
+const platforms = pads.map(p => p.y);
+export const maps = {
+	1: createMap(route, pads),
+	2: shiftedMap(heights, platforms, true),
+	3: shiftedMap(heights.map(y => y - 18), platforms.map(y => y - 18)),
+	4: shiftedMap([220,90,265,95,250,105,240,165],[168,182,170,183,172,170]),
+	5: shiftedMap([95,260,170,75,270,180,85,170],[185,224,124,170,220,135]),
+	6: shiftedMap([185,72,265,120,282,75,255,130],[135,187,202,192,185,172]),
+};
 export const inReach = (a: Point, b: Point, r: number) =>
 	(a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= r * r;
 
@@ -144,7 +164,25 @@ export const missions = {
 		shield: 9,
 		goal: 0.8,
 	},
+	4: { title: "Новая версия клиента", waves: 3, credits: 19, shield: 10, goal: 0.80 },
+	5: { title: "Платёжный шлюз", waves: 3, credits: 21, shield: 10, goal: 0.84 },
+	6: { title: "День распродажи", waves: 4, credits: 24, shield: 11, goal: 0.86 },
 } as const;
+
+const events = {
+	open: {title:"Открытие сервиса", detail:"Клиенты подключаются по очереди.", group:1, heavy:0, echo:3},
+	sale: {title:"Чёрная пятница", detail:"После открытия скидок покупатели приходят группами по три.", group:3, heavy:0, echo:3},
+	push: {title:"Пуш о скидке", detail:"По уведомлению клиенты приходят группами по четыре.", group:4, heavy:0, echo:3},
+	deploy: {title:"Первый релиз джунов", detail:"В новой версии клиента короткий тайм-аут: каждая вторая заявка может вызвать повтор.", group:2, heavy:0, echo:2},
+	billing: {title:"Закрытие дня", detail:"Каждый четвёртый запрос пересчитывает остаток и требует больше работы.", group:3, heavy:4, echo:3},
+	recovery: {title:"Восстановление связи", detail:"Клиенты возвращаются группами. У каждого короткий тайм-аут.", group:3, heavy:0, echo:1},
+	audit: {title:"Сверка платежей", detail:"Каждый третий запрос запускает тяжёлую проверку.", group:3, heavy:3, echo:2},
+};
+const calendar = {
+	1:["open","open"], 2:["sale","push"], 3:["billing","audit","billing"],
+	4:["deploy","recovery","push"], 5:["billing","deploy","audit"], 6:["sale","push","audit","recovery"],
+} as const;
+export function waveEvent(level: Level, wave: number) { return events[calendar[level][wave]]; }
 
 export type Arrival = {
 	tick: number;
@@ -160,19 +198,19 @@ export function forecast(level: Level, wave: number, seed: number): Arrival[] {
 		rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
 		return rng / 4294967296;
 	};
+	const event = waveEvent(level, wave);
 	const count = 6 + level * 2 + wave * 2;
 	return Array.from({ length: count }, (_, i) => {
 		const burst =
-			level >= 2
-				? Math.floor(i / 3) * (level === 3 ? 18 : 24) + (i % 3) * 3
-				: i * (wave ? 10 : 13);
+			event.group === 1 ? i * (wave ? 10 : 13) :
+			Math.floor(i / event.group) * (level === 2 ? 24 : 18) + (i % event.group) * 3;
 		return {
 			tick: 1 + burst,
 			id: wave * 100 + i + 1,
-			work: level === 3 && i % 4 === 2 ? 8 : 3 + Number(random() > 0.58),
+			work: event.heavy && i % event.heavy === 2 ? 8 : 3 + Number(random() > 0.58),
 			speed: 13 + Math.floor(random() * 3),
 			echo:
-				i % 3 === 0 || (level > 1 && i % 3 === 1)
+				i % event.echo === 0 || (level === 2 && i % 3 === 1)
 					? 3 + Math.floor(random() * 2)
 					: 0,
 		};

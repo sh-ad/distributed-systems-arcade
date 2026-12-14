@@ -530,18 +530,18 @@ function Round({
 				/>
 				{result ? (
 					<Results
-                        receipt={!openRecording && <ScoreReceipt game="batch-blast" points={getBatchBlastResult(game).score} />}
+                        receipt={!openRecording && <ScoreReceipt game="batch-blast" round={level} points={getBatchBlastResult(game).score} />}
 						openRecording={openRecording}
 						game={game}
 						onHome={onHome}
 						onRetry={retry}
-						onNext={() => onNext(Math.min(3, level + 1) as Level, seed)}
+						onNext={() => onNext(Math.min(6, level + 1) as Level, seed)}
 						reduced={reduced}
 					/>
 				) : (
 					<>
 						<div className="bb-heading">
-							<p className="bb-eyebrow">Уровень {level} из 3</p>
+							<p className="bb-eyebrow">Уровень {level} из 6</p>
 							<h1>{game.config.title}</h1>
 						</div>
 						<div className="bb-hud" data-testid="bb-hud">

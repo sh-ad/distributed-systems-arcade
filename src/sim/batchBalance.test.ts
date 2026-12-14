@@ -6,6 +6,12 @@ const levels = [1, 2, 3] as const;
 const configs = levels.map((level) => createBatchLevelConfig(level, 1207));
 
 describe("Batch Blast scenario balance", () => {
+	it("даёт пройти три поздние смены со сжатыми сроками", () => {
+		for (const level of [4, 5, 6] as const) {
+			const mixed = runBaseline(level, 1207, "mixed");
+			expect(mixed.onTimeRate).toBeGreaterThanOrEqual(0.8);
+		}
+	});
 	it("даёт воспроизводимые посылки с независимыми ключами и дедлайнами", () => {
 		for (const config of configs) {
 			expect(createBatchLevelConfig(config.level, 1207)).toEqual(config);

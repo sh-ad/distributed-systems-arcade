@@ -113,7 +113,7 @@ export function Results({
 				</dl>
 			</details>
 			<div className="bb-result-actions">
-				{won && game.level < 3 && (
+				{won && game.level < 6 && (
 					<button
 						type="button"
 						className="bb-primary"
@@ -125,7 +125,7 @@ export function Results({
 				)}
 				<button
 					type="button"
-					className={won && game.level < 3 ? "" : "bb-primary"}
+					className={won && game.level < 6 ? "" : "bb-primary"}
 					data-testid="bb-retry"
 					onClick={onRetry}
 				>

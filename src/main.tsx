@@ -42,16 +42,16 @@ function setRoute(query: string) {
 }
 const initialLevel = Number(params.get("level"));
 const scenario = Number(params.get("seed") ?? 1207) >>> 0;
-const direct = [1, 2, 3].includes(initialLevel);
+const direct = [1, 2, 3, 4, 5, 6].includes(initialLevel);
 const directExactly = roundLevels.includes(initialLevel as Level);
 const initial = () =>
 	initExactlyOnce(scenario, directExactly ? (initialLevel as Level) : 1);
 const tone = { ctx: null as AudioContext | null };
-function beep(high: boolean) {
+async function beep(high: boolean) {
 	try {
 		tone.ctx ??= new AudioContext();
 		const ctx = tone.ctx;
-		void ctx.resume();
+		if (ctx.state !== "running") await ctx.resume();
 		const o = ctx.createOscillator(),
 			g = ctx.createGain();
 		o.type = "square";
@@ -294,7 +294,7 @@ function Arcade({
 				/>
 				{s.finished ? (
 					<Review
-                        receipt={page === "play" && <ScoreReceipt game="exactly-once" points={getResult(s).score} />}
+                        receipt={page === "play" && <ScoreReceipt game="exactly-once" round={s.level} points={getResult(s).score} />}
 						game={s}
 						onHome={home}
 						onRetry={() => start(s.level, s.seed, currentMode)}

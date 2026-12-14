@@ -3,7 +3,8 @@
  * движка. Их можно воспроизвести по level + seed и передать в любой renderer.
  */
 
-export type BatchBlastLevel = 1 | 2 | 3;
+export const batchLevels = [1, 2, 3, 4, 5, 6] as const;
+export type BatchBlastLevel = typeof batchLevels[number];
 export type BatchGroup = "blue" | "amber" | "pink";
 
 export type OperationSpec = {
@@ -107,6 +108,9 @@ const rounds = {
 		slack: 185,
 		work: 185,
 	},
+	4: { title: "Срочные отправки", count: 60, colors: 3, interval: 15, head: 23, slack: 165, work: 206 },
+	5: { title: "Короткое окно", count: 68, colors: 3, interval: 14, head: 22, slack: 150, work: 228 },
+	6: { title: "Пиковая смена", count: 76, colors: 3, interval: 13, head: 20, slack: 135, work: 248 },
 };
 export function createBatchLevelConfig(
 	level: BatchBlastLevel,
@@ -139,8 +143,8 @@ export function createBatchLevelConfig(
 		const progress = arrivals.length / round.count;
 		const color = GROUPS[Math.floor(random() * round.colors)];
 		const source = number % 2 === 0 ? "belt" : "cannon";
-		const urgent = level > 1 && number % 7 === 4;
-		add(color, tick, urgent ? 85 : round.slack, source);
+		const urgent = level > 1 && (level <= 3 ? number % 7 === 4 : number % (9 - level) === 1);
+		add(color, tick, urgent ? 85 - Math.max(0, level - 3) * 5 : round.slack, source);
 		tick += Math.round(round.interval * (1 - 0.32 * progress));
 		number++;
 	}

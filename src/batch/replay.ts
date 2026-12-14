@@ -1,3 +1,4 @@
+import { batchLevels } from "./levelConfig";
 import {
 	createBatchBlast,
 	queueBatchBlastAction,
@@ -31,7 +32,7 @@ export function readTape(raw: unknown): BatchTape | null {
 	if (!raw || typeof raw !== "object") return null;
 	const tape = raw as Partial<BatchTape>;
 	if (
-		![1, 2, 3].includes(tape.level ?? 0) ||
+		!(batchLevels as readonly number[]).includes(tape.level ?? 0) ||
 		!Number.isInteger(tape.seed) ||
 		!Number.isSafeInteger(tape.tick) ||
 		!Array.isArray(tape.actions)

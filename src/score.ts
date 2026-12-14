@@ -6,7 +6,7 @@ import { gameBriefs, type ArcadeGame } from "./ui/gameBriefs";
 
 import { cleanName, readPlayer, type Player } from "./player";
 
-type Attempt = { player?: Player; start: number; end?: number; points?: number };
+export type Attempt = { player?: Player; round?: number; start: number; end?: number; points?: number };
 const prefix = "dsa.score.1.";
 const cache = new Map<string, string>();
 function read<T>(key: string): T | undefined {
@@ -22,6 +22,7 @@ function write(key: string, value: unknown) {
 	try { localStorage.setItem(prefix + key, json); } catch { /* Session fallback. */ }
 }
 export function beginAttempt(game: ArcadeGame, time = Date.now()) {
+	if (currentAttempt(game)?.end !== undefined) write("history", savedReceipts());
 	write(game, { player: readPlayer() ?? undefined, start: Math.floor(time / 1000) });
 }
 export function currentAttempt(game: ArcadeGame) {
@@ -39,17 +40,30 @@ export function bestScore(game: ArcadeGame) {
 	}
 	return scores.length ? Math.max(...scores) : undefined;
 }
-export function finishAttempt(game: ArcadeGame, points: number, time = Date.now()) {
+export function finishAttempt(game: ArcadeGame, points: number, time = Date.now(), round?: number) {
 	const run = currentAttempt(game);
 	if (!run) return;
 	if (run.end !== undefined) return run;
 	const end = Math.max(run.start, Math.floor(time / 1000));
-	const result = { ...run, end, points };
+	const result = { ...run, end, points, round };
+	write("history", [{ game, run: result }, ...savedReceipts()]);
 	write(game, result);
 	write(game + ".best", Math.max(bestScore(game) ?? 0, points));
 	return result;
 }
+export type SavedReceipt = { game: ArcadeGame; run: Attempt };
+export function savedReceipts(): SavedReceipt[] {
+	const history = read<SavedReceipt[]>("history") ?? [];
+	for (const game of Object.keys(gameBriefs) as ArcadeGame[]) {
+		const run = currentAttempt(game);
+		if (run?.end === undefined || run.points === undefined) continue;
+		if (!history.some(entry => entry.game === game && entry.run.start === run.start && entry.run.end === run.end && entry.run.points === run.points))
+			history.push({game, run});
+	}
+	return history.sort((a, b) => (b.run.end ?? 0) - (a.run.end ?? 0));
+}
 export function clearScores() {
+	write("history", []);
 	for (const game of Object.keys(gameBriefs) as ArcadeGame[]) {
 		write(game, null);
 		write(game + ".best", null);

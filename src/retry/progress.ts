@@ -1,4 +1,4 @@
-import type { Level } from "./campaign";
+import { retryLevels, type Level } from "./campaign";
 export type { Level } from "./campaign";
 export type Medal = "gold" | "silver" | "bronze";
 export const medalNames = {
@@ -12,16 +12,16 @@ export type Progress = {
 };
 const key = "dsa.retry-defense.1";
 export function readProgress(): Progress {
-	const empty: Progress = { muted: true, medals: {} };
+	const empty: Progress = { muted: false, medals: {} };
 	try {
 		const data = JSON.parse(localStorage.getItem(key) ?? "null");
 		if (!data) return empty;
 		return {
-			muted: data.muted !== false,
+			muted: data.muted === true,
 			medals: Object.fromEntries(
 				Object.entries(data.medals ?? {}).filter(
 					([l, m]) =>
-						["1", "2", "3"].includes(l) &&
+						retryLevels.includes(Number(l) as Level) &&
 						typeof m === "string" &&
 						Object.hasOwn(medalNames, m),
 				),
@@ -39,5 +39,5 @@ export function saveProgress(data: Progress) {
 	}
 }
 export function preferredLevel(p: Progress): Level {
-	return ([1, 2, 3] as const).find((l) => !p.medals[l]) ?? 3;
+	return retryLevels.find((l) => !p.medals[l]) ?? 6;
 }

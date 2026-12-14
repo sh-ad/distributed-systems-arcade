@@ -3,9 +3,7 @@ import {
 	inReach,
 	missions,
 	modules,
-	pads,
-	positionAt,
-	routeLength,
+	maps,
 	type Arrival,
 	type Kind,
 	type Level,
@@ -99,7 +97,7 @@ export function createRetryStormState(
 	seed: number,
 	level: Level,
 ): RetryStormState {
-	const towers = pads.map((_, i) =>
+	const towers = maps[level].pads.map((_, i) =>
 		i === fixedTower ? tower("worker") : null,
 	);
 	return {
@@ -159,7 +157,7 @@ export function applyRetryStormAction(
 			!Object.hasOwn(modules, action.kind) ||
 			!Number.isInteger(action.slot) ||
 			action.slot < 0 ||
-			action.slot >= pads.length ||
+			action.slot >= state.towers.length ||
 			state.towers[action.slot] ||
 			modules[action.kind].level > state.level ||
 			state.credits < modules[action.kind].price
@@ -253,7 +251,7 @@ function emit(s: RetryStormState, key: number) {
 		total: work,
 		speed: r.speed,
 		visited: 0,
-		pos: positionAt(0),
+		pos: maps[s.level].positionAt(0),
 	});
 	if (copy) s.metrics.retries++;
 }
@@ -324,6 +322,7 @@ function pass(s: RetryStormState, t: Tower, slot: number, p: Packet) {
 	}
 }
 function processTower(s: RetryStormState, t: Tower, slot: number) {
+	const {pads} = maps[s.level];
 	const source = pads[slot],
 		range = modules[t.kind].range;
 	const inRange = s.packets.filter(
@@ -449,12 +448,12 @@ export function stepRetryStorm(state: RetryStormState): RetryStormState {
 	});
 	for (const p of s.packets) {
 		p.distance += p.speed;
-		p.pos = positionAt(p.distance);
+		p.pos = maps[s.level].positionAt(p.distance);
 	}
 	for (const [slot, t] of s.towers.entries()) if (t) processTower(s, t, slot);
 	s.packets = s.packets.filter((p) => {
 		if (p.work <= 0) return false;
-		if (p.distance < routeLength) return true;
+		if (p.distance < maps[s.level].routeLength) return true;
 		s.shield = Math.max(0, s.shield - 1);
 		s.metrics.leaks++;
 		s.lastEvent = "Пакет №" + p.key + " прошёл к шлюзу.";
