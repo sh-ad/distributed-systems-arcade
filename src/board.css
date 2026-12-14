@@ -140,8 +140,14 @@
 	gap: 8px;
 }
 .eo-actions {
-	justify-content: center;
+	display: grid;
+	grid-template-columns: 1fr 1.35fr;
+	width: min(100%, 470px);
+	margin-inline: auto;
 	padding-top: 3px;
+}
+.eo-actions .eo-next {
+	grid-column: 1 / -1;
 }
 .eo-credit,
 .eo-skip,
@@ -285,13 +291,6 @@
 	.eo-ledger strong {
 		font-size: 22px;
 	}
-	.eo-actions {
-		display: grid;
-		grid-template-columns: 1fr 1.35fr;
-	}
-	.eo-next {
-		grid-column: 1 / -1;
-	}
 	.eo-actions button {
 		padding: 8px 5px;
 		font-size: 14px;
@@ -299,4 +298,10 @@
 	.eo-actions kbd {
 		display: none;
 	}
+}
+.eo-clock {
+	padding: 6px clamp(14px, 3vw, 30px);
+	background: #293249;
+	color: var(--eo-ink);
+	font-variant-numeric: tabular-nums;
 }

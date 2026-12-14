@@ -1,17 +1,16 @@
-import type { Action } from "./sim/networkSweeper";
+import { networkRounds, type Action } from "./sim/networkSweeper";
 
-export const networkKey = "dsa.network-sweeper.1";
-
-export function readNetworkProgress(): { best: number; actions: Action[] } {
+export const networkKey = "dsa.network-sweeper.2";
+export type NetworkProgress = {
+	round: number; actions: Action[]; prior: number; best: number;
+	start: number; end: number | null;
+};
+export function readNetworkProgress(): NetworkProgress {
 	try {
-		const data = JSON.parse(localStorage.getItem(networkKey) ?? "{}");
-		return {
-			best: [1, 2, 3].includes(data.best) ? data.best : 0,
-			actions: Array.isArray(data.actions)
-				? data.actions.filter((a: Action) => a && typeof a.type === "string")
-				: [],
-		};
-	} catch {
-		return { best: 0, actions: [] };
-	}
+		const data = JSON.parse(localStorage.getItem(networkKey) ?? "null");
+		if (data && Number.isInteger(data.round) && data.round >= 1 && data.round <= networkRounds &&
+			Array.isArray(data.actions) && Number.isFinite(data.start) && Number.isInteger(data.prior) &&
+			Number.isInteger(data.best) && (data.end === null || Number.isFinite(data.end))) return data;
+	} catch { /* Start a new campaign when storage is unavailable. */ }
+	return { round: 1, actions: [], prior: 0, best: 0, start: Date.now(), end: null };
 }

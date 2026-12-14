@@ -9,7 +9,7 @@ import {
 } from "./exactlyOnce";
 
 describe("Ручное решение по каждому платежу", () => {
-	for (const level of [1, 2, 3] as const) {
+	for (const level of [1, 2, 3, 4, 5, 6] as const) {
 		for (const seed of [1, 1207, 4294967295]) {
 			it(`раунд ${level}, seed ${seed}: все оплаты начисляются ровно один раз`, () => {
 				let s = initExactlyOnce(seed, level);
@@ -60,7 +60,7 @@ describe("Ручное решение по каждому платежу", () =>
 			}
 	});
 	it("нагрузка растёт: больше отдельных ID и промежуточных доставок между повторами", () => {
-		const load = ([1, 2, 3] as const).map((level) => {
+		const load = ([1, 2, 3, 4, 5, 6] as const).map((level) => {
 			const events = initExactlyOnce(41, level).events;
 			const ids = new Map<string, number>();
 			let longest = 0;
@@ -71,7 +71,7 @@ describe("Ручное решение по каждому платежу", () =>
 			}
 			return { count: ids.size, longest };
 		});
-		expect(load.map((l) => l.count)).toEqual([4, 7, 12]);
+		expect(load.map((l) => l.count)).toEqual([4, 7, 12, 14, 16, 18]);
 		expect(load[0].longest).toBeLessThan(load[1].longest);
 		expect(load[1].longest).toBeLessThan(load[2].longest);
 	});

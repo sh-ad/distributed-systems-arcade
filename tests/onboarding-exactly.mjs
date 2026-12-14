@@ -6,7 +6,7 @@ const base = new URL(
 	import.meta.url,
 );
 base[base.protocol === "file:" ? "hash" : "search"] =
-	"game=exactly-once&level=1&seed=1207";
+	"game=exactly-once&level=1&seed=2969029776";
 const browser = await chromium.launch();
 try {
 	for (const width of [390, 1280]) {
@@ -24,10 +24,13 @@ try {
 		assert.match(await guide.innerText(), new RegExp(first));
 		const actionRect = await id("credit").boundingBox();
 		assert.ok(actionRect.y + actionRect.height <= page.viewportSize().height);
-		await page.clock.runFor(120000);
+		await page.clock.runFor(800);
 		assert.equal(await id("payment-id").innerText(), first);
 		await page.keyboard.press("1");
 		assert.match(await id("decision-feedback").innerText(), /100 ₽/);
+		const nextRect = await id("next-delivery").boundingBox();
+		assert.equal(nextRect.y, actionRect.y);
+		assert.ok((await id("decision-feedback").boundingBox()).y >= nextRect.y + nextRect.height);
 		await id("next-delivery").click();
 		assert.equal(await guide.getAttribute("data-step"), "2");
 		const second = await id("payment-id").innerText();
@@ -45,12 +48,20 @@ try {
 		await id("field").waitFor();
 		assert.equal(await id("accuracy").innerText(), "3 из 3");
 		assert.equal(await guide.count(), 0);
+		await page.clock.runFor(5000);
+		assert.match(await id("decision-feedback").innerText(), /Время вышло/);
+		await page.clock.runFor(12000);
+		assert.equal(await id("accuracy").innerText(), "3 из 4");
 		await page.close();
 	}
 	const page = await browser.newPage();
 	await skipGameIntros(page);
 	await page.goto(base.href);
+	const skipRect = await page.getByTestId("skip").boundingBox();
 	await page.getByTestId("skip").click();
+	const nextRect = await page.getByTestId("next-delivery").boundingBox();
+	assert.equal(nextRect.y, skipRect.y);
+	assert.ok(nextRect.x <= skipRect.x && nextRect.x + nextRect.width >= skipRect.x + skipRect.width);
 	await page.getByTestId("next-delivery").click();
 	await page.getByTestId("credit").click();
 	await page.getByTestId("next-delivery").click();
@@ -66,7 +77,7 @@ try {
 	);
 	await page.close();
 	console.log(
-		"Exactly Once: обучение по двум реальным ID, ожидание без таймера, сохранение и восстановление пропущенного платежа.",
+		"Exactly Once: обучение по двум реальным ID, истечение времени, сохранение и восстановление пропущенного платежа.",
 	);
 } finally {
 	await browser.close();

@@ -55,7 +55,7 @@ export function Hub({
 	profile: Profile;
 	start: (l: Level) => void;
 	startNetwork: () => void;
-	startRetry: (level?: Level) => void;
+	startRetry: (level?: import("./retry/campaign").Level) => void;
 	startIndex: () => void;
 	startBatch: (
 		level?: BatchBlastLevel,
@@ -175,7 +175,7 @@ export function Hub({
 			play: startNetwork,
 			label: network.actions.length ? "Открыть миссию" : "Играть",
 			progress: network.best
-				? `Лучший результат: ${network.best} из 3 ★`
+				? `Лучший результат: ${network.best} очк.`
 				: undefined,
 		},
 		{
@@ -378,7 +378,7 @@ export function Hub({
 					{tab === "Рекорды" && network.best > 0 && (
 						<article>
 							<b>Network Sweeper</b>
-							<strong>{network.best} из 3 ★</strong>
+							<strong>{network.best} очк.</strong>
 						</article>
 					)}
 					{tab === "Рекорды" && !hasRecords && (

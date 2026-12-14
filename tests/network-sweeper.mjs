@@ -11,7 +11,9 @@ try {
     await skipGameIntros(page);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(new URL("?game=network-sweeper&level=8&seed=8", process.env.BASE_URL ?? "http://127.0.0.1:5174/").href);
+    const url = new URL(process.env.BASE_URL ?? "../dist/arcade.html", import.meta.url);
+    url[url.protocol === "file:" ? "hash" : "search"] = "game=network-sweeper&level=8&seed=8";
+    await page.goto(url.href);
     const clue = page.getByRole('button', { name: /Подсказка N1/ });
     if (width < 500) await clue.tap(); else { await clue.focus(); await page.keyboard.press('Enter'); }
     const sizes = await page.locator('.ns-board button, .ns-perspectives button, .ns-modes button').evaluateAll(buttons => buttons.map(button => { const r = button.getBoundingClientRect(); return [r.width, r.height]; }));
@@ -35,7 +37,21 @@ try {
     await page.getByRole('heading', { name: 'Три ответа получены' }).waitFor();
     await page.screenshot({ path: `output/playwright/network-${width}-result.png` });
     assert.equal(await page.locator('.ns-stars').innerText().then(x => x.includes('★☆☆')), true);
+    if (width === 1280) {
+      const triples = ["125","134","245","123","345","145","235","124","135"];
+      for (const [index, triple] of triples.entries()) {
+        await page.getByRole("button", {name: "Следующий раунд"}).click();
+        if (index === 3) await page.reload();
+        const point = index % 2 ? "B" : "A";
+        await page.getByRole("button", {name: "Точка " + point}).click();
+        for (const digit of triple) await page.getByRole("button", {name: new RegExp("^S" + digit + ",")}).click();
+        await page.getByRole("button", {name: /Отправить запись/}).click();
+        await page.getByRole("dialog").waitFor();
+      }
+      await page.getByRole("button", {name: "Начать новую серию"}).click();
+    } else {
     await page.getByRole('button', { name: 'Переиграть' }).click();
+    }
     assert.equal(await page.getByRole('button', { name: /^S1,/ }).getAttribute('aria-label'), 'S1, неизвестно');
     assert.deepEqual(errors, []);
     console.log(`${width}x${height} passed`);

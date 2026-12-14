@@ -18,7 +18,8 @@ import { BatchBlast } from "./BatchBlast";
 import type { BatchBlastLevel } from "./batch/levelConfig";
 import { IndexStation } from "./IndexStation";
 import { Hub } from "./Hub";
-import { decide, nextDelivery, explain, initExactlyOnce, getResult, type ExactlyOnceState, type Decision, type Level } from "./sim/exactlyOnce";
+import type { Level as RetryLevel } from "./retry/campaign";
+import { roundLevels, decide, nextDelivery, explain, initExactlyOnce, getResult, type ExactlyOnceState, type Decision, type Level } from "./sim/exactlyOnce";
 import {
 	emptyProfile,
 	readProfile,
@@ -42,8 +43,9 @@ function setRoute(query: string) {
 const initialLevel = Number(params.get("level"));
 const scenario = Number(params.get("seed") ?? 1207) >>> 0;
 const direct = [1, 2, 3].includes(initialLevel);
+const directExactly = roundLevels.includes(initialLevel as Level);
 const initial = () =>
-	initExactlyOnce(scenario, direct ? (initialLevel as Level) : 1);
+	initExactlyOnce(scenario, directExactly ? (initialLevel as Level) : 1);
 const tone = { ctx: null as AudioContext | null };
 function beep(high: boolean) {
 	try {
@@ -72,7 +74,7 @@ function navigateBatch(level?: BatchBlastLevel, seed = scenario, recording = fal
 	);
 	location.reload();
 }
-function navigateRetry(level?: Level, seed?: number) {
+function navigateRetry(level?: RetryLevel, seed?: number) {
 	const query = new URLSearchParams({game:"retry-storm"});
 	if (level) query.set("level",String(level));
 	if (seed !== undefined) query.set("seed",String(seed));
@@ -87,7 +89,7 @@ function App() {
 	switch (game) {
 		case "retry-storm":
 			return <GameEntry game={game} onHome={returnToHub}>
-				<RetryStorm level={direct ? initialLevel as Level : undefined} seed={params.has("seed") ? scenario : undefined}
+				<RetryStorm level={direct ? initialLevel as RetryLevel : undefined} seed={params.has("seed") ? scenario : undefined}
 					onHome={returnToHub} onLevel={navigateRetry} sound={() => beep(true)} />
 			</GameEntry>;
 		case "index-factory":
@@ -146,7 +148,7 @@ function LobbyRouter() {
 	return (
 		<Arcade
 			startRelease={startRelease}
-			openLinkedGame={entry === "initial" && direct}
+			openLinkedGame={entry === "initial" && directExactly}
 		/>
 	);
 }
@@ -167,7 +169,7 @@ function Arcade({
 	const [game, setGame] = useState(() => {
 		const last = profile.last;
 		if (
-			direct &&
+			directExactly &&
 			last &&
 			last.level === initialLevel &&
 			last.seed === scenario &&
@@ -246,7 +248,7 @@ function Arcade({
 					location.reload();
 				}}
 				startBatch={navigateBatch}
-				challenge={() => start(3, 1207, "испытание")}
+				challenge={() => start(6, 1207, "испытание")}
 				reviewFailure={(t) => {
 					setArchived(t);
 					setPage("replay");
@@ -297,7 +299,7 @@ function Arcade({
 						onHome={home}
 						onRetry={() => start(s.level, s.seed, currentMode)}
 						onNext={
-							s.level < 3 && currentMode === "практика"
+							s.level < roundLevels.length && currentMode === "практика"
 								? () => start((s.level + 1) as Level, s.seed)
 								: undefined
 						}

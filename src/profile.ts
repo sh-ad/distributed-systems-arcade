@@ -1,5 +1,5 @@
 import {
-	decide,
+	decide, roundLevels,
 	initExactlyOnce,
 	nextDelivery,
 	type Decision,
@@ -61,7 +61,7 @@ export function rebuild(tape: Tape) {
 function validLevelMode(t: { level: Level; mode: Mode; seed: number }) {
 	return (
 		t &&
-		[1, 2, 3].includes(t.level) &&
+		roundLevels.includes(t.level) &&
 		["практика", "испытание"].includes(t.mode) &&
 		Number.isInteger(t.seed) &&
 		t.seed >= 0 &&
@@ -73,7 +73,7 @@ function validTape(t: Tape) {
 		validLevelMode(t) &&
 		Array.isArray(t.actions) &&
 		t.actions.length <= initExactlyOnce(t.seed, t.level).events.length &&
-		t.actions.every((a) => a === "credit" || a === "skip") &&
+		t.actions.every((a) => a === "credit" || a === "skip" || a === "timeout") &&
 		typeof t.feedback === "boolean" &&
 		(!t.feedback || t.actions.length > 0)
 	);

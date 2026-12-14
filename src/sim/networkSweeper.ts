@@ -5,10 +5,25 @@ export type Observation = "responds" | "timeout";
 export type Mark = "responds" | "unreachable";
 export type Mode = "mark" | "probe" | "select";
 export const neighbors: Node[][] = [["S1", "S2", "S3"], ["S1", "S3", "S4"], ["S2", "S3", "S5"], ["S3", "S4", "S5"]];
-export const world = {
-  alive: { S1: true, S2: true, S3: true, S4: true, S5: true },
-  reachable: { A: ["S1", "S5"], B: ["S2", "S3", "S4"] } as Record<Perspective, Node[]>,
-};
+// Each round has a different majority among the ten triples of five servers.
+const majorities: Node[][] = [
+  ["S2","S3","S4"], ["S1","S2","S5"], ["S1","S3","S4"], ["S2","S4","S5"],
+  ["S1","S2","S3"], ["S3","S4","S5"], ["S1","S4","S5"], ["S2","S3","S5"],
+  ["S1","S2","S4"], ["S1","S3","S5"],
+];
+export const networkRounds = majorities.length;
+export function roundWorld(round: number) {
+  const triple = majorities[round - 1];
+  const pair = nodes.filter(node => !triple.includes(node));
+  return {
+    alive: { S1: true, S2: true, S3: true, S4: true, S5: true },
+    reachable: round % 2 ? { A: pair, B: triple } : { A: triple, B: pair },
+  };
+}
+export const world = roundWorld(1);
+export function speedBonus(seconds: number) {
+  return Math.max(0, 100 - Math.max(0, seconds));
+}
 export function clues(model: typeof world, perspective: Perspective): number[] {
   return neighbors.map(group => group.filter(node => !model.reachable[perspective].includes(node)).length);
 }
@@ -19,15 +34,16 @@ export type Action =
   | { type: "mark" | "probe" | "select"; node: Node }
   | { type: "clear" | "submit" | "hint" | "undo-mark" };
 export type State = {
-  perspective: Perspective; mode: Mode; marks: Record<Perspective, Partial<Record<Node, Mark>>>;
+  round: number; perspective: Perspective; mode: Mode; marks: Record<Perspective, Partial<Record<Node, Mark>>>;
   observations: Facts; remaining: Record<Perspective, number>; selected: Node[];
   markUndo: Record<Perspective, { node: Node; value?: Mark }[]>;
   failed: number; probes: number; hints: number; status: "playing" | "won";
   stars: number; message: string; history: Action[];
 };
-export function initial(): State {
-  return { perspective: "A", mode: "select", marks: { A: {}, B: {} },
-    observations: { A: { S3: "timeout" }, B: { S3: "responds" } },
+export function initial(round = 1): State {
+  const model = roundWorld(round);
+  return { round, perspective: "A", mode: "select", marks: { A: {}, B: {} },
+    observations: { A: { S3: model.reachable.A.includes("S3") ? "responds" : "timeout" }, B: { S3: model.reachable.B.includes("S3") ? "responds" : "timeout" } },
     remaining: { A: 1, B: 1 }, selected: [], markUndo: { A: [], B: [] }, failed: 0, probes: 0, hints: 0,
     status: "playing", stars: 0, message: "Нажми на число, чтобы увидеть соседей.", history: [] };
 }
@@ -35,6 +51,7 @@ export function apply(state: State, action: Action): State {
   if (state.status === "won") return state;
   const s = structuredClone(state);
   const p = s.perspective;
+  const world = roundWorld(s.round);
   if (action.type === "switch" && action.perspective !== p) { s.perspective = action.perspective; s.selected = []; s.message = "Выбор очищен. Наблюдения и отметки сохранены."; }
   else if (action.type === "mode") { s.mode = action.mode; }
   else if (action.type === "mark") {

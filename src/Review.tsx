@@ -67,7 +67,7 @@ export function Review({
 						<li key={d.number}>
 							<strong>
 								{d.correct ? "✓" : "×"}{" "}
-								{d.action === "credit" ? "Начислить" : "Пропустить повтор"}
+								{d.action === "credit" ? "Начислить" : d.action === "timeout" ? "Время истекло" : "Пропустить повтор"}
 							</strong>
 							<span>{explain(d)}</span>
 						</li>

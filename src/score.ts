@@ -34,8 +34,8 @@ export function bestScore(game: ArcadeGame) {
 	if (game === "batch-blast") scores.push(...readBatchProgress().bests.map(a => a.score));
 	if (game === "release-manager") scores.push(...Object.values(readRelease().bests).map(a => a.score));
 	if (game === "network-sweeper") {
-		const stars = readNetworkProgress().best;
-		if (stars) scores.push(100 * stars);
+		const best = readNetworkProgress().best;
+		if (best) scores.push(best);
 	}
 	return scores.length ? Math.max(...scores) : undefined;
 }

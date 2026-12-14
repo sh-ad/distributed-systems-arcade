@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { apply, clues, initial, world } from "./networkSweeper";
+import { apply, clues, initial, world, networkRounds, roundWorld, speedBonus } from "./networkSweeper";
 import { compatible, canWin } from "./networkSolver";
 
 describe("Network Sweeper", () => {
+  it("all ten boards have a provable majority; speed bonus decays to zero", () => {
+    const groups = new Set<string>();
+    for (let round = 1; round <= networkRounds; round++) {
+      const model = roundWorld(round);
+      const state = initial(round);
+      expect(canWin({ A: clues(model, "A"), B: clues(model, "B") }, state, state.remaining)).toBe(true);
+      groups.add(Object.values(model.reachable).find(group => group.length === 3)!.join(","));
+    }
+    expect(groups.size).toBe(10);
+    expect([0, 45, 100, 120].map(speedBonus)).toEqual([100, 55, 0, 0]);
+  });
   it("computes clues from orthogonal neighbors", () => {
     expect(clues(world, "A")).toEqual([2, 2, 2, 2]);
     expect(clues(world, "B")).toEqual([1, 1, 1, 1]);

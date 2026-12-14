@@ -1,9 +1,16 @@
-export type Level = 1 | 2 | 3;
-export type Decision = "credit" | "skip";
+export const roundLevels = [1, 2, 3, 4, 5, 6] as const;
+export type Level = (typeof roundLevels)[number];
+export function decisionTime(level: Level, index: number) {
+	return Math.max(1500, 5000 - (level - 1) * 400 - index * 200);
+}
+export type Decision = "credit" | "skip" | "timeout";
 export const roundNames = [
 	"Первые платежи",
 	"Перемешанная очередь",
 	"Долгая память",
+	"Волна повторов",
+	"Поздние доставки",
+	"Пиковая нагрузка",
 ];
 export type Payment = { id: string; amount: number };
 export type Delivery = Payment & { number: number };
@@ -49,7 +56,23 @@ export function initExactlyOnce(seed: number, level: Level): ExactlyOnceState {
 		random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
 		return Math.floor((random / 2 ** 32) * limit);
 	};
-	const schedule = schedules[level][draw(2)];
+	let schedule: number[];
+	if (level === 1 || level === 2 || level === 3) {
+		schedule = schedules[level][draw(2)];
+	} else {
+		const ids = Array.from({ length: 12 + (level - 3) * 2 }, (_, i) => i);
+		const repeats = [...ids];
+		for (let i = repeats.length - 1; i > 0; i--) {
+			const j = draw(i + 1);
+			[repeats[i], repeats[j]] = [repeats[j], repeats[i]];
+		}
+		schedule = [];
+		for (const id of ids) {
+			schedule.push(id);
+			if (id > 1 && id % 3 === 0) schedule.push(draw(id));
+		}
+		schedule.push(...repeats);
+	}
 	const numbers = Array.from({ length: 90 }, (_, i) => 10 + i);
 	const payments = Array.from(
 		{ length: Math.max(...schedule) + 1 },
@@ -87,7 +110,7 @@ export function decide(
 		...delivery,
 		action,
 		alreadyPaid,
-		correct: (action === "skip") === alreadyPaid,
+		correct: action !== "timeout" && (action === "skip") === alreadyPaid,
 		balance,
 	};
 	return {
@@ -130,6 +153,7 @@ export function getResult(state: ExactlyOnceState) {
 }
 
 export function explain(d: DecisionRecord): string {
+	if (d.action === "timeout") return `Время истекло. По этой доставке ${d.id} начислено 0 ₽.`;
 	if (d.action === "credit")
 		return d.alreadyPaid
 			? `Платёж ${d.id} уже был зачислен. Ещё ${d.amount} ₽ ушли на счёт повторно.`
