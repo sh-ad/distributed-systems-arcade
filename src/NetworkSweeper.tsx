@@ -3,7 +3,7 @@ import { beginAttempt, currentAttempt } from "./score";
 import { ArcadeTopbar } from "./ui/ArcadeTopbar";
 import { FirstRoundGuide } from "./ui/FirstRoundGuide";
 import { useEffect, useState } from "react";
-import { apply, clues, initial, neighbors, nodes, roundWorld, networkRounds, speedBonus, type Action, type Node, type Perspective, type State } from "./sim/networkSweeper";
+import { apply, clues, initial, neighbors, nodes, newBoard, roundWorld, networkRounds, speedBonus, type Action, type Node, type Perspective, type State } from "./sim/networkSweeper";
 import { compatible } from "./sim/networkSolver";
 import "./network-sweeper.css";
 
@@ -13,15 +13,15 @@ const positions = ["S1", "N1", "S2", "N2", "S3", "N3", "S4", "N4", "S5"];
 const networkSteps = [
   {
     title: "Сравни две точки",
-    body: "В точке A сервер S3 не ответил. Переключись на «Точка B» и посмотри, что покажет тот же сервер.",
+    body: "Сравни ответ центрального сервера из A и B. Для отправки записи понадобится точка, из которой доступны три сервера.",
   },
   {
     title: "Найди соседей числа",
-    body: "Из B сервер S3 отвечает. Нажми на любое число. Подсветятся три соседа, к которым относится эта подсказка.",
+    body: "Нажми на любое число. Подсветятся три соседа, к которым относится эта подсказка.",
   },
   {
     title: "Проверь один угол",
-    body: "В точке B среди трёх соседей каждого числа один молчит. Выбери «Проверить» и нажми на угловой сервер.",
+    body: "Если числа допускают несколько вариантов, выбери «Проверить» и нажми на угловой сервер.",
   },
   {
     title: "Собери тройку для записи",
@@ -34,20 +34,24 @@ const networkSteps = [
 ];
 function networkStep(state: State, focusedClue: number | null) {
   if (state.status === "won") return networkSteps.length;
-  if (state.perspective === "A") return 0;
-  const observations = state.observations.B;
+  if (!state.history.some(a => a.type === "switch")) return 0;
+  const observations = state.observations[state.perspective];
   if (state.selected.length === 3 && !state.selected.some(node => observations[node] === "timeout")) return 4;
   if (state.selected.length || Object.keys(observations).length > 1) return 3;
   if (focusedClue !== null || state.mode === "probe") return 2;
   return 1;
 }
 export function NetworkSweeper({ onHome }: { onHome: () => void }) {
-  const [progress, setProgress] = useState(readNetworkProgress);
-  const [state, setState] = useState(() => progress.actions.reduce(apply, initial(progress.round)));
+  const [progress, setProgress] = useState(() => {
+    const saved = readNetworkProgress();
+    return saved.board || saved.actions.length ? saved : { ...saved, board: newBoard() };
+  });
+  const [state, setState] = useState(() => progress.actions.reduce(apply, initial(progress.round, progress.board)));
   const [now, setNow] = useState(Date.now);
   const [focus, setFocus] = useState<number | null>(null);
   const [review, setReview] = useState(state.status === "won");
-  const world = roundWorld(state.round);
+  const world = roundWorld(state.round, state.board);
+  const label = (node: Node) => (state.board?.labels ?? nodes)[nodes.indexOf(node)];
   const best = progress.best;
   const elapsed = Math.max(0, Math.floor((progress.end ?? now) / 1000) - Math.floor(progress.start / 1000));
   const points = state.stars * 100 + speedBonus(elapsed);
@@ -73,11 +77,13 @@ export function NetworkSweeper({ onHome }: { onHome: () => void }) {
   function openRound(round: number, prior: number) {
     const start = Date.now();
     beginAttempt("network-sweeper", start);
-    setProgress({ round, prior, start, actions: [], end: null, best });
+    const previous = state.board ?? {triple: state.round - 1, labels: [...nodes], side: p, used: [state.round - 1]};
+    const board = newBoard(previous);
+    setProgress({ board, round, prior, start, actions: [], end: null, best });
     setNow(start);
     setReview(false);
     setFocus(null);
-    setState(initial(round));
+    setState(initial(round, board));
   }
   const reset = () => openRound(state.round, progress.prior);
   const p = state.perspective;
@@ -87,7 +93,7 @@ export function NetworkSweeper({ onHome }: { onHome: () => void }) {
     setFocus(null);
     send({ type: state.mode === "select" ? "select" : state.mode === "probe" ? "probe" : "mark", node });
   };
-  const hint = state.hints === 1 ? "Нажми на число, чтобы увидеть его соседей." : state.hints === 2 ? "Сравни обе точки. Проверка углового сервера поможет различить варианты." : `В этой точке гарантированно отвечают: ${nodes.filter(n => possible.every(w => w[n])).join(", ") || "пока неизвестно"}. Если их меньше трёх, проверь сервер или смени точку.`;
+  const hint = state.hints === 1 ? "Нажми на число, чтобы увидеть его соседей." : state.hints === 2 ? "Сравни обе точки. Проверка углового сервера поможет различить варианты." : `В этой точке гарантированно отвечают: ${nodes.filter(n => possible.every(w => w[n])).map(label).join(", ") || "пока неизвестно"}. Если их меньше трёх, проверь сервер или смени точку.`;
   return <main className="ns-shell">
     <ArcadeTopbar title="Network Sweeper" progress={`Раунд ${state.round} / ${networkRounds}`} onHome={onHome} />
     <div className="ns-layout">
@@ -102,7 +108,7 @@ export function NetworkSweeper({ onHome }: { onHome: () => void }) {
         }
         const node = cell as Node, observation = state.observations[p][node], mark = state.marks[p][node], selected = state.selected.indexOf(node);
         const detail = observation === "responds" ? "подтверждено: отвечает" : observation === "timeout" ? "подтверждено: нет ответа" : mark === "responds" ? "предположение: отвечает" : mark === "unreachable" ? "предположение: нет ответа" : "неизвестно";
-        return <button type="button" key={node} className={`ns-node ${observation ?? ""} ${selected >= 0 ? "is-selected" : ""} ${focus !== null && neighbors[focus].includes(node) ? "is-neighbor" : ""} ${focus !== null && !neighbors[focus].includes(node) ? "is-dim" : ""}`} aria-label={`${node}, ${detail}${selected >= 0 ? `, выбран ${selected + 1}` : ""}`} onClick={() => cellAction(node)}><span className="ns-lamp" aria-hidden="true">{observation === "responds" ? "✓" : observation === "timeout" ? "×" : "?"}</span><strong>{node}</strong><small>{observation ? (observation === "responds" ? "ответил" : "нет ответа") : mark ? `⚑ ${mark === "responds" ? "ответит" : "не ответит"}` : "неизвестно"}</small>{selected >= 0 && <i>{selected + 1}</i>}</button>;
+        return <button type="button" key={node} className={`ns-node ${observation ?? ""} ${selected >= 0 ? "is-selected" : ""} ${focus !== null && neighbors[focus].includes(node) ? "is-neighbor" : ""} ${focus !== null && !neighbors[focus].includes(node) ? "is-dim" : ""}`} aria-label={`${label(node)}, ${detail}${selected >= 0 ? `, выбран ${selected + 1}` : ""}`} onClick={() => cellAction(node)}><span className="ns-lamp" aria-hidden="true">{observation === "responds" ? "✓" : observation === "timeout" ? "×" : "?"}</span><strong>{label(node)}</strong><small>{observation ? (observation === "responds" ? "ответил" : "нет ответа") : mark ? `⚑ ${mark === "responds" ? "ответит" : "не ответит"}` : "неизвестно"}</small>{selected >= 0 && <i>{selected + 1}</i>}</button>;
       })}
     </fieldset>
     </section><aside className="ns-tools"><h2>Команда записи</h2>
@@ -112,14 +118,14 @@ export function NetworkSweeper({ onHome }: { onHome: () => void }) {
       step={networkStep(state, focus)}
       eligible={state.round === 1 && (best === 0 || state.status === "won")}
     />
-    <p className="ns-message" role="status" data-opening={state.history.length === 0}>{state.history.at(-1)?.type === "hint" ? hint : state.message}</p>
+    <p className="ns-message" role="status" data-opening={state.history.length === 0}>{state.history.at(-1)?.type === "hint" ? hint : state.message.replace(/S[1-5]/g, n => label(n as Node))}</p>
     <fieldset className="ns-modes" aria-label="Режим действия">{([["probe", "◉ Проверить"], ["mark", "⚑ Отметить"], ["select", "✓ Выбрать"]] as const).map(([mode, label]) => <button type="button" key={mode} data-mode={mode} aria-pressed={state.mode === mode} onClick={() => send({ type: "mode", mode })}>{label}</button>)}</fieldset>
     <div className="ns-selection">{state.mode === "mark" ? <button type="button" onClick={() => send({ type: "undo-mark" })}>Отменить отметку</button> : <span>Выбрано {state.selected.length}/3</span>}<button type="button" onClick={() => send({ type: "clear" })}>Очистить</button></div>
-    <ol className="ns-slots" aria-label="Серверы для записи">{[0, 1, 2].map(i => <li key={i} data-filled={Boolean(state.selected[i])}>{state.selected[i] ?? "—"}</li>)}</ol>
+    <ol className="ns-slots" aria-label="Серверы для записи">{[0, 1, 2].map(i => <li key={i} data-filled={Boolean(state.selected[i])}>{state.selected[i] ? label(state.selected[i]) : "—"}</li>)}</ol>
     <button type="button" className="ns-submit" disabled={state.selected.length !== 3} onClick={() => send({ type: "submit" })}>Отправить запись {state.selected.length !== 3 && `· выбери ещё ${3 - state.selected.length}`}</button>
     <div className="ns-bottom"><button type="button" onClick={reset}>Начать заново</button><span>Лучший результат {best ? best + " очк." : "—"}</span></div>
     </aside></div>
-    {state.status === "won" && review && <div className="ns-overlay"><section className="ns-review arcade-result-sheet" role="dialog" aria-modal="true" aria-labelledby="ns-result"><button className="ns-close" type="button" onClick={() => setReview(false)} aria-label="Закрыть разбор">×</button><h2 id="ns-result">Три ответа получены</h2><ScoreReceipt game="network-sweeper" round={state.round} points={points} time={progress.end ?? undefined} /><p>За решение {state.stars * 100} · за скорость {speedBonus(elapsed)} · сумма за {state.round} из {networkRounds} раундов: {progress.prior + points}</p><p className="ns-stars">{"★".repeat(state.stars)}{"☆".repeat(3 - state.stars)} <span>· проверок {state.probes}</span></p><div className="ns-groups">{(["A","B"] as const).map(point => <div key={point}><b>Точка {point}</b><strong>{world.reachable[point].join(" · ")}</strong><span>{world.reachable[point].length} ответа</span></div>)}</div><h3>Что произошло?</h3><p>Из точки {p} ответили три сервера. Из другой точки доступны два. Все пять работают, но связь между группами разделена.</p><p>Большинство необходимо многим протоколам записи. Одной доступности большинства недостаточно, чтобы доказать согласованность.</p><button type="button" className="ns-submit" onClick={() => state.round < networkRounds ? openRound(state.round + 1, progress.prior + points) : openRound(1, 0)}>{state.round < networkRounds ? "Следующий раунд" : "Начать новую серию"}</button><button type="button" onClick={reset}>Переиграть</button><button type="button" className="ns-link" onClick={onHome}>В игровой зал</button></section></div>}
+    {state.status === "won" && review && <div className="ns-overlay"><section className="ns-review arcade-result-sheet" role="dialog" aria-modal="true" aria-labelledby="ns-result"><button className="ns-close" type="button" onClick={() => setReview(false)} aria-label="Закрыть разбор">×</button><h2 id="ns-result">Три ответа получены</h2><ScoreReceipt game="network-sweeper" round={state.round} points={points} time={progress.end ?? undefined} /><p>За решение {state.stars * 100} · за скорость {speedBonus(elapsed)} · сумма за {state.round} из {networkRounds} раундов: {progress.prior + points}</p><p className="ns-stars">{"★".repeat(state.stars)}{"☆".repeat(3 - state.stars)} <span>· проверок {state.probes}</span></p><div className="ns-groups">{(["A","B"] as const).map(point => <div key={point}><b>Точка {point}</b><strong>{world.reachable[point].map(label).join(" · ")}</strong><span>{world.reachable[point].length} ответа</span></div>)}</div><h3>Что произошло?</h3><p>Из точки {p} ответили три сервера. Из другой точки доступны два. Все пять работают, но связь между группами разделена.</p><p>Большинство необходимо многим протоколам записи. Одной доступности большинства недостаточно, чтобы доказать согласованность.</p><button type="button" className="ns-submit" onClick={() => state.round < networkRounds ? openRound(state.round + 1, progress.prior + points) : openRound(1, 0)}>{state.round < networkRounds ? "Следующий раунд" : "Начать новую серию"}</button><button type="button" onClick={reset}>Переиграть</button><button type="button" className="ns-link" onClick={onHome}>В игровой зал</button></section></div>}
     {state.status === "won" && !review && <button type="button" className="ns-review-button" onClick={() => setReview(true)}>Открыть разбор</button>}
   </main>;
 }

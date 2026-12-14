@@ -62,6 +62,10 @@ try {
 	await page.getByTestId("release-play").waitFor();
 	assert.equal(await guide.count(), 0);
 
+	await page.evaluate(() => localStorage.setItem("dsa.network-sweeper.2", JSON.stringify({
+		round:1, actions:[], prior:0, best:0, start:Date.now(), end:null,
+		board:{triple:0,side:"B",labels:["S1","S2","S3","S4","S5"],used:[0]}
+	})));
 	await openGame(page, "network-sweeper");
 	const server = (node) => page.getByRole("button", { name: new RegExp(`^${node},`) });
 	await guideAt(page, 1);

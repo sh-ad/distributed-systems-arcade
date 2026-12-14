@@ -1,8 +1,8 @@
-import { networkRounds, type Action } from "./sim/networkSweeper";
+import { networkRounds, type Board, type Action } from "./sim/networkSweeper";
 
 export const networkKey = "dsa.network-sweeper.2";
 export type NetworkProgress = {
-	round: number; actions: Action[]; prior: number; best: number;
+	board?: Board; round: number; actions: Action[]; prior: number; best: number;
 	start: number; end: number | null;
 };
 export function readNetworkProgress(): NetworkProgress {

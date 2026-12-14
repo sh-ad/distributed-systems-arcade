@@ -12,12 +12,31 @@ const majorities: Node[][] = [
   ["S1","S2","S4"], ["S1","S3","S5"],
 ];
 export const networkRounds = majorities.length;
-export function roundWorld(round: number) {
-  const triple = majorities[round - 1];
+export type Board = { triple: number; side: Perspective; labels: Node[]; used: number[] };
+export function newBoard(previous?: Board): Board {
+  const pick = (length: number) => crypto.getRandomValues(new Uint32Array(1))[0] % length;
+  const used = previous && previous.used.length < networkRounds ? previous.used : [];
+  const available = majorities.map((_, i) => i).filter(i => !used.includes(i) && i !== previous?.triple);
+  const triple = available[pick(available.length)];
+  const labels = [...nodes];
+  const answer = (index: number, names: Node[]) => majorities[index].map(n => names[nodes.indexOf(n)]).sort().join();
+  for (let i = labels.length - 1; i > 0; i--) {
+    const j = pick(i + 1);
+    [labels[i], labels[j]] = [labels[j], labels[i]];
+  }
+  if (previous && answer(triple, labels) === answer(previous.triple, previous.labels)) {
+    const inside = nodes.indexOf(majorities[triple][0]);
+    const outside = nodes.findIndex(n => !majorities[triple].includes(n));
+    [labels[inside], labels[outside]] = [labels[outside], labels[inside]];
+  }
+  return { triple, labels, side: pick(2) ? "A" : "B", used: [...used, triple] };
+}
+export function roundWorld(round: number, board?: Board) {
+  const triple = majorities[board?.triple ?? round - 1];
   const pair = nodes.filter(node => !triple.includes(node));
   return {
     alive: { S1: true, S2: true, S3: true, S4: true, S5: true },
-    reachable: round % 2 ? { A: pair, B: triple } : { A: triple, B: pair },
+    reachable: (board ? board.side === "B" : round % 2) ? { A: pair, B: triple } : { A: triple, B: pair },
   };
 }
 export const world = roundWorld(1);
@@ -34,15 +53,15 @@ export type Action =
   | { type: "mark" | "probe" | "select"; node: Node }
   | { type: "clear" | "submit" | "hint" | "undo-mark" };
 export type State = {
-  round: number; perspective: Perspective; mode: Mode; marks: Record<Perspective, Partial<Record<Node, Mark>>>;
+  board?: Board; round: number; perspective: Perspective; mode: Mode; marks: Record<Perspective, Partial<Record<Node, Mark>>>;
   observations: Facts; remaining: Record<Perspective, number>; selected: Node[];
   markUndo: Record<Perspective, { node: Node; value?: Mark }[]>;
   failed: number; probes: number; hints: number; status: "playing" | "won";
   stars: number; message: string; history: Action[];
 };
-export function initial(round = 1): State {
-  const model = roundWorld(round);
-  return { round, perspective: "A", mode: "select", marks: { A: {}, B: {} },
+export function initial(round = 1, board?: Board): State {
+  const model = roundWorld(round, board);
+  return { board, round, perspective: "A", mode: "select", marks: { A: {}, B: {} },
     observations: { A: { S3: model.reachable.A.includes("S3") ? "responds" : "timeout" }, B: { S3: model.reachable.B.includes("S3") ? "responds" : "timeout" } },
     remaining: { A: 1, B: 1 }, selected: [], markUndo: { A: [], B: [] }, failed: 0, probes: 0, hints: 0,
     status: "playing", stars: 0, message: "Нажми на число, чтобы увидеть соседей.", history: [] };
@@ -51,7 +70,7 @@ export function apply(state: State, action: Action): State {
   if (state.status === "won") return state;
   const s = structuredClone(state);
   const p = s.perspective;
-  const world = roundWorld(s.round);
+  const world = roundWorld(s.round, s.board);
   if (action.type === "switch" && action.perspective !== p) { s.perspective = action.perspective; s.selected = []; s.message = "Выбор очищен. Наблюдения и отметки сохранены."; }
   else if (action.type === "mode") { s.mode = action.mode; }
   else if (action.type === "mark") {
