@@ -184,8 +184,8 @@ try {
 	const firstScore = await total();
 	assert.ok(firstScore > 0 && firstScore < 10_000);
 	await page.getByRole("button", { name: "Играть", exact: true }).click();
-	await page.locator(".station-release summary").click();
-	await page.getByTestId("release-select-4").click();
+	assert.equal(await page.locator(".station-release summary").count(), 0);
+	await page.goto(new URL("?game=release-manager&level=4&seed=1207", home).href);
 	await begin.click();
 	for (const id of routes[4]) await action(id);
 	await win();

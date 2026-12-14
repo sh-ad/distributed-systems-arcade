@@ -1882,6 +1882,11 @@ select {
 		plans: PLANS,
 	};
 	const app = document.getElementById("app");
+	function unlockMusic() {
+		if (window.frameElement) window.parent.dispatchEvent(new Event("arcade-frame-gesture"));
+	}
+	window.addEventListener("pointerup", unlockMusic, true);
+	window.addEventListener("keydown", unlockMusic, true);
 	const address = new URLSearchParams(location.search);
 	const fixedSeed = Number(address.get("seed") ?? 1207) >>> 0;
 	const guideKey = "dsa.guide.1.index-factory";

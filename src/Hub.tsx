@@ -1,4 +1,3 @@
-import { missions as retryMissions } from "./retry/campaign";
 import { ReceiptDetails } from "./ScoreReceipt";
 import { readPlayer } from "./player";
 import { ScoreCheck } from "./ScoreCheck";
@@ -118,7 +117,7 @@ export function Hub({
 			name: "Release Manager",
 			genre: "Миграция API",
 			description:
-				"Проведи 10 релизов под живым трафиком и успей в окно обновления.",
+				"Обновляй сервис, пока им пользуются клиенты.",
 			id: "release-start-1",
 			label: lastRelease
 				? `${expired ? "Повторить" : "Продолжить"} релиз ${lastRelease.level}`
@@ -132,22 +131,6 @@ export function Hub({
 			progress: releaseCount
 				? `Принято ${releaseCount} из ${releaseLevels.length} · ${releaseTotal} / 10 000 очков`
 				: undefined,
-			extra: (
-				<details>
-					<summary>Релизы</summary>
-					{releaseLevels.map((level) => (
-						<button
-							type="button"
-							key={level}
-							data-testid={`release-select-${level}`}
-							onClick={() => startRelease(level)}
-						>
-							{level}. {campaign[level].title}
-							{release.bests[level] && ` · ${release.bests[level].score} очк.`}
-						</button>
-					))}
-				</details>
-			),
 		},
 		{
 			kind: "index",
@@ -179,13 +162,6 @@ export function Hub({
 			label: nextRetry > 1 ? "Продолжить" : "Играть",
 			play: () => startRetry(nextRetry),
 			progress: retryCount ? `Пройдено уровней: ${retryCount} из 6` : undefined,
-			extra: ([1, 2, 3, 4, 5, 6] as const)
-				.filter((l) => l !== nextRetry)
-				.map((l) => (
-					<button type="button" key={l} onClick={() => startRetry(l)}>
-						Миссия {l} · {retryMissions[l].title}
-					</button>
-				)),
 		},
 		{
 			kind: "batch",
@@ -226,7 +202,7 @@ export function Hub({
 			extra: (
 				<details>
 					<summary>Уровни</summary>
-					{levels.map((title, i) => {
+					{levels.map((_, i) => {
 						const level = (i + 1) as Level;
 						const best = records.find((record) => record.level === level);
 						return (
@@ -238,7 +214,7 @@ export function Hub({
 								}
 								onClick={() => start(level)}
 							>
-								{level}. {title}
+								Уровень {level}
 								{best && ` · ${best.score} / 1000`}
 							</button>
 						);

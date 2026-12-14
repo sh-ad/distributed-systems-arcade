@@ -1,3 +1,4 @@
+import { GameMusic } from "./GameMusic";
 import type { ReactNode } from "react";
 import { useGameHelp } from "./GameEntry";
 
@@ -41,6 +42,7 @@ export function ArcadeTopbar({
 							<span aria-hidden="true">?</span>
 						</button>
 					)}
+					{help && <GameMusic game={help.game} />}
 				</div>
 			) : (
 				<strong className="arcade-brand">

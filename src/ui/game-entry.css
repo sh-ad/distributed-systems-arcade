@@ -40,3 +40,5 @@ html:has(dialog.game-intro[open]) { overflow:hidden; }
 	.game-intro-buttons { margin-top:12px; }
 }
 .game-intro h1:focus { outline:none; }
+.arcade-topbar .arcade-music { background:transparent; border:0; color:var(--arcade-success); min-height:44px; min-width:36px; font:700 20px/1 system-ui; cursor:pointer; }
+.arcade-topbar .arcade-music[aria-pressed="false"] { color:var(--arcade-muted); text-decoration:line-through; }

@@ -9,7 +9,7 @@ import {
 import { gameBriefs, type ArcadeGame } from "./gameBriefs";
 import "./game-entry.css";
 
-const helpContext = createContext<{ open: boolean; show: () => void } | null>(
+const helpContext = createContext<{ game: ArcadeGame; open: boolean; show: () => void } | null>(
 	null,
 );
 export const useGameHelp = () => useContext(helpContext);
@@ -75,7 +75,7 @@ export function GameEntry({
 		setOpen(false);
 	}
 	return (
-		<helpContext.Provider value={{ open, show: () => setOpen(true) }}>
+		<helpContext.Provider value={{ game, open, show: () => setOpen(true) }}>
 			{started ? (
 				children
 			) : (
