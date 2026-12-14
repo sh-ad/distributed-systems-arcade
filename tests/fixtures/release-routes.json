@@ -1,0 +1,12 @@
+{
+  "1": ["email-add", "publish", "wait", "wait", "email-required"],
+  "2": ["names-add", "names-adapter", "publish", "wait", "names-drop", "locale-default", "locale-required"],
+  "3": ["bridge-A", "bridge-B", "parcel-type", "publish", "enum-expand", "response-adapter", "final-A", "final-B", "flag-on", "rollback-A", "final-A"],
+  "4": ["write-minor", "map-archive-units", "copy-balances", "read-minor"],
+  "5": ["decode-both", "produce-v2", "wait", "retire-v1"],
+  "6": ["mirror-writes", "sync-ledgers", "read-minor", "retire-ledger"],
+  "7": ["shadow-run", "fix-scale", "canary", "promote"],
+  "8": ["mirror-writes", "snapshot", "copy-cas", "read-minor"],
+  "9": ["roll-A", "roll-B", "produce-v2", "fallback-proxy", "rewind-A", "roll-A"],
+  "10": ["decode-both", "mirror-writes", "snapshot", "produce-v2", "copy-cas", "audit-ledgers", "read-minor", "retire-v1", "retire-ledger"]
+}

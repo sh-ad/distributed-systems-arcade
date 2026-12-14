@@ -1,0 +1,2469 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Index Factory · Валера, база горит</title>
+<style>
+:root {
+	color-scheme: dark;
+	font:
+		15px / 1.45 Inter,
+		system-ui,
+		sans-serif;
+	--bg: #141826;
+	--panel: #1c2436;
+	--line: #3c4962;
+	--muted: #b1bfd1;
+	--ink: #f0f4fa;
+	--ice: #80ceff;
+	--orange: #ffd495;
+	--paper: #d9e9f4;
+	--mono: ui-monospace, Menlo, monospace;
+}
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	min-width: 320px;
+}
+button,
+select {
+	font: inherit;
+}
+button {
+	cursor: pointer;
+}
+button:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+	outline: 3px solid var(--orange);
+	outline-offset: 3px;
+}
+button:disabled {
+	cursor: default;
+	opacity: 0.55;
+}
+
+nav,
+.buttons,
+.choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.ghost,
+.textbtn {
+	border: 0;
+	background: none;
+	color: #d4ddec;
+	padding: 7px 10px;
+}
+.ghost:hover,
+.textbtn:hover {
+	color: var(--ice);
+}
+.frame {
+	max-width: 1360px;
+	margin: auto;
+	padding: 20px 4vw 0;
+}
+.headline {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 15px;
+}
+.module-tag, .eyebrow, .sheet-top, .file-head small {
+ font-size: 12px;
+ font-weight: 600;
+}
+.eyebrow {
+	color: var(--ice);
+}
+h1,
+h2,
+h3,
+p {
+	margin: 0;
+}
+.headline h1,
+.annual h1 {
+	font:
+		700 clamp(30px, 3.4vw, 46px) / 1.1 system-ui, sans-serif;
+	letter-spacing: -0.055em;
+}
+.months {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: 6px 14px;
+}
+.months span { color: var(--muted); font-size: 13px; }
+.ticks { display: inline-grid; grid-template-columns: repeat(12, 7px); gap: 3px; }
+.ticks i { height: 6px; border-radius: 1px; background: #3d4860; }
+.ticks .filled { background: #518bb3; }
+.ticks [aria-current] { background: var(--ice); }
+.headline nav { justify-content: end; }
+.headline { flex-wrap: wrap; }
+.headline h1 { margin-top: 4px; }
+.bulletin {
+	display: flex;
+	align-items: baseline;
+	gap: 12px;
+	margin: 16px 0 20px;
+	border-block: 1px solid var(--line);
+	padding: 10px 0;
+	font-size: 13px;
+	color: #d1d6d2;
+}
+.bulletin b {
+	color: var(--orange);
+	white-space: nowrap;
+}
+.workshop {
+	display: grid;
+	grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+	gap: 22px;
+}
+.left,
+aside {
+	min-width: 0;
+}
+.lesson, .mission {
+ padding: clamp(16px,2vw,28px);
+ border-radius: 10px;
+ color: #182c42;
+ background: var(--paper);
+}
+.module-tag { display: flex; align-items: center; gap: 9px; }
+.mission .module-tag { color: #3e566b; }
+.lesson-guide-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.lesson-guide-head b { font-size:13px; color:#35546a; }
+.lesson .skip-guide {
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: #35546a;
+	min-height: 40px;
+	padding: 4px 2px;
+	font-size: 12px;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.lesson .skip-guide:focus-visible, .lesson-foot button:focus-visible { outline-color: #28506c; }
+.lesson .skip-guide:hover { color: #152f46; }
+.module-tag span { margin-left: auto; }
+.lesson h2, .mission h2 {
+ font: 720 clamp(26px, 2.8vw, 41px)/1.05 system-ui, sans-serif;
+ letter-spacing: -.05em;
+ margin: 10px 0 6px;
+}
+.lesson p, .mission p { font-size: 14px; max-width: 62ch; }
+.receipt { margin: 18px 0 14px; }
+.receipt figcaption { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 12px; color: #405b70; }
+.receipt figcaption strong { color: #253e53; }
+.receipt-strip {
+ padding: 0;
+ list-style: none;
+ display: grid;
+ grid-template-columns: repeat(12,minmax(0,1fr));
+ gap: 3px;
+ margin: 7px 0 0;
+}
+.slip {
+ min-width: 0;
+ display: grid;
+ grid-template-rows: 13px 42px 16px;
+ align-items: end;
+ justify-items: center;
+ border-radius: 3px;
+ padding: 5px 1px 3px;
+ gap: 3px;
+ background: #c5d9e7;
+ font: 600 11px / 1.1 var(--mono);
+}
+.slip small { color: #3c5568; font-size: 10px; }
+.slip b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.slip .column {
+ width: 52%;
+ height: var(--price-height);
+ min-height: 2px;
+ background: #7293aa;
+ border-top: 2px solid #486a83;
+}
+.slip.visited { background: #afcddd; }
+.slip.visited .column { border-top-color: #164768; background: #426d8c; }
+.slip.found { background: #243b54; color: #fff; }
+.slip.found small { color: #c7ecff; }
+.slip.found .column { background: var(--ice); border-top-color: #fff; }
+.lesson-foot {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.lesson-foot span {
+	font-size: 12px;
+	color: #35546a;
+}
+.primary,
+.secondary,
+.danger {
+	border-radius: 4px;
+	min-height: 38px;
+	padding: 8px 15px;
+	font-weight: 720;
+	font-size: 13px;
+}
+.primary {
+	background: var(--ice);
+	border: 1px solid var(--ice);
+	color: #10293a;
+}
+.primary:hover { background: #b1e1ff; }
+.lesson .primary { color: white; background: #204562; border-color: #204562; }
+.lesson .primary:hover { background: #122f48; }
+.secondary {
+	background: #27334a;
+	color: #f0f4fa;
+	border: 1px solid #5b6a85;
+}
+.danger {
+	border: 1px solid #946951;
+	color: #ffd6af;
+	background: #50362c;
+}
+.section-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 10px;
+	margin-bottom: 12px;
+}
+.section-head h2,
+.annual h2 {
+	font-size: 18px;
+	font-weight: 650;
+	letter-spacing: -0.03em;
+}
+.section-head span,
+.calendar-next,
+.distribution,
+.field-row small {
+	color: var(--muted);
+	font-size: 12px;
+}
+#schema {
+	margin: 20px 0 12px;
+}
+.folders {
+	display: flex;
+	gap: 5px;
+	flex-wrap: wrap;
+}
+.tab,
+.choices button,
+.idx,
+.index-chip,
+.ordered button {
+	background: #253148;
+	border: 1px solid var(--line);
+	color: #d9e1ec;
+	font: 12px var(--mono);
+	padding: 7px 9px;
+	border-radius: 4px;
+}
+.tab {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	border-radius: 5px 5px 0 0;
+}
+.tab.on,
+.choices .chosen {
+	color: var(--ice);
+	border-color: #5082a0;
+	background: #223e55;
+}
+.folder-icon {
+	width: 14px;
+	height: 10px;
+	border: 1px solid currentColor;
+	border-radius: 2px;
+	display: inline-block;
+}
+.file,
+.load-card,
+.health {
+	border: 1px solid var(--line);
+	background: var(--panel);
+	border-radius: 4px;
+	padding: 15px 17px;
+}
+.file {
+	border-top-left-radius: 0;
+}
+.file-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+.file-head > div:last-child {
+	text-align: right;
+}
+.file-head small {
+	display: block;
+	color: var(--muted);
+	font-size: 10px;
+}
+.file-head h3 {
+	font: 700 22px var(--mono);
+}
+.file-head b {
+	font: 18px var(--mono);
+}
+.field-label,
+.field-row {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	align-items: center;
+}
+.field-label {
+	font: 10px var(--mono);
+	color: var(--muted);
+	padding: 12px 0 5px;
+}
+.field-row {
+	border-top: 1px solid #354049;
+	padding: 5px 0;
+	font-size: 13px;
+}
+.field-row > span {
+	font: 12px var(--mono);
+	color: #d6dcd4;
+}
+.idx,
+.index-chip {
+	color: var(--ice);
+	margin-left: 5px;
+	padding: 3px 7px;
+	font-size: 10px;
+}
+.installed {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-top: 8px;
+}
+.distribution {
+	border-top: 1px solid var(--line);
+	padding-top: 8px;
+	margin-top: 3px;
+}
+.query-row {
+	background: transparent;
+	display: flex;
+	align-items: center;
+	color: var(--ink);
+	width: 100%;
+	border: 0;
+	border-top: 1px solid #39454f;
+	gap: 10px;
+	text-align: left;
+	padding: 10px 0;
+}
+.query-row:hover {
+	background: #ffffff08;
+}
+.op {
+	font: bold 11px var(--mono);
+	padding: 3px 5px;
+	color: #a6dbff;
+	background: #2d435b;
+	border-radius: 2px;
+}
+.op.write {
+	color: #ffcca6;
+	background: #473b34;
+}
+.q-name {
+	flex: 1;
+	min-width: 0;
+}
+.q-name b,
+.q-name small {
+	display: block;
+}
+.q-name b {
+	font-size: 13px;
+	font-weight: 600;
+}
+.q-name small {
+	font: 11px var(--mono);
+	color: var(--muted);
+	overflow-wrap: anywhere;
+	margin-top: 3px;
+}
+.query-row strong {
+	font: 13px var(--mono);
+	color: var(--ink);
+}
+.health {
+	margin-top: 12px;
+}
+.gauge {
+	display: grid;
+	grid-template-columns: 54px 1fr auto;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+	margin: 8px 0;
+}
+.gauge b {
+	font: 11px var(--mono);
+}
+meter {
+	width: 100%;
+	height: 9px;
+	accent-color: var(--ice);
+}
+.measure {
+	margin-top: 12px;
+	display: grid;
+	gap: 4px;
+	color: var(--muted);
+	font-size: 11px;
+}
+.calendar-next {
+	padding: 12px 0;
+}
+.calendar-next b {
+	display: block;
+	color: var(--ink);
+}
+.dock {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	margin-top: 15px;
+	background: #192134;
+	border: 1px solid #455871;
+	box-shadow: 0 -5px 20px #10171955;
+	padding: 12px 15px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	border-radius: 8px 8px 0 0;
+}
+.dock small,
+.dock b {
+	display: block;
+}
+.dock small {
+	font: 10px var(--mono);
+	color: var(--muted);
+}
+.dock b {
+	font-size: 14px;
+	margin-top: 2px;
+}
+.sheet {
+	color: var(--ink);
+	padding: 20px 24px 24px;
+	background: #202a40;
+	border: 1px solid #637078;
+	border-radius: 6px;
+	width: min(620px, calc(100% - 20px));
+	max-height: 88dvh;
+	overflow: auto;
+}
+.sheet::backdrop {
+	background: #081017cf;
+}
+.sheet-top {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	color: var(--muted);
+	border-bottom: 1px solid var(--line);
+	margin-bottom: 15px;
+}
+.sheet h2 {
+	font: 700 clamp(24px,4vw,33px)/1.13 system-ui, sans-serif;
+	letter-spacing: -.035em;
+	margin: 8px 0 14px;
+}
+.sheet h3 {
+	font-size: 15px;
+	margin: 18px 0 9px;
+}
+.sheet p,
+.annual p {
+	margin: 10px 0;
+	color: #d1dbe9;
+	font-size: 14px;
+}
+.form-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+}
+.form-grid label {
+	display: grid;
+	gap: 5px;
+	font-size: 12px;
+	color: var(--muted);
+}
+select {
+	color: var(--ink);
+	background: #18232b;
+	border: 1px solid #54616a;
+	border-radius: 4px;
+	min-height: 39px;
+	width: 100%;
+	padding: 7px;
+}
+.choices {
+	gap: 5px;
+}
+.ordered {
+	margin: 10px 0 14px;
+	font: 13px var(--mono);
+	color: var(--ice);
+}
+.ordered button {
+	padding: 2px 6px;
+	margin-left: 3px;
+}
+.form-message {
+	color: #ffbc91;
+	font-size: 13px;
+	margin: 10px 0;
+}
+.paper-note {
+	background: #1d3143;
+	color: #e8edf2;
+	padding: 12px 14px;
+	border-left: 4px solid var(--ice);
+}
+.paper-note p,
+.sheet p.paper-note {
+	color: #e8edf2;
+}
+.buttons {
+	margin-top: 8px;
+}
+.dock .buttons {
+	margin: 0;
+}
+.calendar-row {
+	display: flex;
+	gap: 12px;
+	border-top: 1px solid var(--line);
+	padding: 10px 0;
+}
+.calendar-row > b {
+	width: 88px;
+}
+.calendar-row small,
+.totals small {
+	display: block;
+	color: var(--muted);
+	font-size: 12px;
+}
+.sheet details,
+.annual details {
+	border-bottom: 1px solid var(--line);
+	padding: 6px 0;
+}
+.sheet summary,
+.annual summary {
+	cursor: pointer;
+	font-size: 13px;
+	padding: 3px 0;
+}
+.sheet summary b {
+	float: right;
+}
+.dot {
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--ice);
+	margin: 0 7px 2px 0;
+}
+.dot.bad {
+	background: var(--orange);
+}
+.annual {
+	max-width: 1000px;
+	margin: 15px auto 35px;
+}
+.annual h1 {
+	margin: 12px 0;
+}
+.totals,
+.report-columns {
+	display: grid;
+	gap: 16px;
+	margin: 17px 0;
+}
+.totals {
+	grid-template-columns: repeat(3, 1fr);
+}
+.totals > div,
+.report-columns > div {
+	background: var(--panel);
+	border: 1px solid var(--line);
+	padding: 15px;
+	border-radius: 4px;
+}
+.totals b {
+	font: 24px var(--mono);
+	color: var(--ice);
+}
+.report-columns {
+	grid-template-columns: 1fr 1fr;
+}
+@media (max-width: 760px) {
+	.frame {
+		padding: 14px 12px 0;
+	}
+	.workshop,
+	.report-columns {
+		grid-template-columns: 1fr;
+	}
+	.headline {
+		gap: 7px;
+	}
+	.headline h1 {
+		font-size: 32px;
+	}
+	.bulletin {
+		display: block;
+		margin: 12px 0;
+		font-size: 12px;
+	}
+	.bulletin b {
+		margin-right: 7px;
+	}
+	.lesson,
+	.mission {
+		padding: 14px;
+	}
+	.receipt-strip { grid-template-columns: repeat(6,minmax(0,1fr)); }
+	.slip { grid-template-rows: 10px 23px 13px; gap: 2px; }
+	.module-tag {
+		font-size: 10px;
+	}
+	.dock {
+		padding: 8px;
+		gap: 4px;
+	}
+	.dock .buttons {
+		gap: 4px;
+	}
+	.dock button {
+		padding: 7px 9px;
+		font-size: 12px;
+	}
+	.dock b {
+		font-size: 11px;
+	}
+	.form-grid {
+		grid-template-columns: 1fr;
+	}
+	.sheet {
+		padding: 13px;
+	}
+	.totals {
+		gap: 5px;
+	}
+	.totals > div {
+		padding: 9px;
+	}
+	.totals b {
+		font-size: 18px;
+	}
+	.ghost {
+		padding: 7px;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.slip.visited {
+		animation: stamp 0.35s ease-out;
+	}
+	@keyframes stamp {
+		from {
+			transform: translateY(-3px);
+			opacity: 0.4;
+		}
+		to {
+			transform: none;
+			opacity: 1;
+		}
+	}
+}
+.ghost, .lesson button, .dock button, .choices button { min-height: 42px; }
+.sheet { border-radius: 10px; }
+.cost { margin: 15px 0; }
+.cost figcaption { font-weight: 650; margin-bottom: 10px; }
+.cost .split { height: 9px; border-radius: 4px; display: flex; overflow: hidden; }
+.cost .split i:first-child { background: var(--ice); }
+.cost .split i:last-child { background: var(--orange); }
+.cost .legend { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 12px; margin-top: 7px; font-size: 12px; }
+.cost .legend b { font-variant-numeric: tabular-nums; }
+.cost .legend span:first-child { color: #acdfff; }
+.cost .legend span:last-child { color: var(--orange); }
+.bulletin { margin: 12px 0 16px; }
+@media (max-width:760px) {
+ .frame { padding-top: 10px; }
+ .headline nav { gap: 2px; }
+ .headline nav button { min-height: 36px; }
+ .headline { gap: 0 10px; }
+ .headline h1 { font-size: clamp(24px, 7vw, 32px); }
+ .months { gap: 5px 8px; }
+ .months span { font-size: 12px; }
+ .ticks { grid-template-columns: repeat(12,4px); gap: 2px; }
+ .dock { flex-wrap: wrap; }
+ .dock .buttons { margin-left: auto; }
+ .receipt figcaption, .lesson-foot span { font-size: 11px; }
+ .lesson-foot { gap: 8px; }
+}
+@media (max-width: 430px) {
+ .headline { align-items: baseline; }
+ .headline nav { width:100%; justify-content: start; }
+ .headline nav button { padding-inline: 0; margin-right: 13px; }
+ .bulletin { margin-top: 1px; }
+}
+@media (max-width: 360px) { .dock > div:first-child { display:none; } }
+
+</style>
+</head>
+<body><div id="app"></div>
+<script>
+(() => {
+	"use strict";
+	const MONTHS = [
+		"Январь",
+		"Февраль",
+		"Март",
+		"Апрель",
+		"Май",
+		"Июнь",
+		"Июль",
+		"Август",
+		"Сентябрь",
+		"Октябрь",
+		"Ноябрь",
+		"Декабрь",
+	];
+	const QUARTERS = [
+		"I квартал",
+		"I квартал",
+		"I квартал",
+		"II квартал",
+		"II квартал",
+		"II квартал",
+		"III квартал",
+		"III квартал",
+		"III квартал",
+		"IV квартал",
+		"IV квартал",
+		"IV квартал",
+	];
+	const METHODS = {
+		"B+Tree": {
+			unlock: 1,
+			write: 1.22,
+			memory: 1.1,
+			disk: 1.3,
+			label: "диапазоны и сортировка",
+		},
+		Hash: {
+			unlock: 2,
+			write: 1.08,
+			memory: 0.8,
+			disk: 0.9,
+			label: "точное равенство",
+		},
+		"Inverted / GIN": {
+			unlock: 7,
+			write: 2.05,
+			memory: 1.5,
+			disk: 1.7,
+			label: "текст, теги и коллекции",
+		},
+		BRIN: {
+			unlock: 5,
+			write: 0.22,
+			memory: 0.08,
+			disk: 0.15,
+			label: "физический порядок",
+		},
+		"R-Tree": {
+			unlock: 4,
+			write: 1.35,
+			memory: 1.2,
+			disk: 1.4,
+			label: "пространственные области",
+		},
+		"Trie / Radix": {
+			unlock: 7,
+			write: 1.45,
+			memory: 1.75,
+			disk: 1.1,
+			label: "поиск по префиксу",
+		},
+		Bitmap: {
+			unlock: 3,
+			write: 2.4,
+			memory: 1.7,
+			disk: 1.35,
+			label: "комбинация фильтров",
+		},
+		"Bloom Index": {
+			unlock: 5,
+			write: 0.48,
+			memory: 0.2,
+			disk: 0.38,
+			label: "отсев неподходящих строк",
+		},
+		HNSW: {
+			unlock: 8,
+			write: 2.1,
+			memory: 2.9,
+			disk: 2.2,
+			label: "похожие векторы",
+		},
+		"IVF-Flat": {
+			unlock: 8,
+			write: 1.35,
+			memory: 1.2,
+			disk: 1.55,
+			label: "векторный поиск по кластерам",
+		},
+	};
+	const TABLES = {
+		products: {
+			label: "products",
+			title: "Каталог товаров",
+			unlock: 1,
+			records: 2400,
+			distribution: "category: 5 значений · price: 18% уникальных",
+			fields: ["id", "category", "price", "name", "created_at", "rating"],
+		},
+		users: {
+			label: "users",
+			title: "Пользователи",
+			unlock: 2,
+			records: 1800,
+			distribution: "login: уникальный · country: 22 значения",
+			fields: ["id", "login", "email", "country", "created_at"],
+		},
+		orders: {
+			label: "orders",
+			title: "Заказы",
+			unlock: 3,
+			records: 9200,
+			distribution: "user_id: 18% различных значений · status: 5 значений",
+			fields: ["id", "user_id", "status", "created_at", "total"],
+		},
+		payments: {
+			label: "payments",
+			title: "Платежи",
+			unlock: 3,
+			records: 7600,
+			distribution: "order_id: уникальный · status: 5 значений",
+			fields: ["id", "order_id", "status", "amount", "paid_at"],
+		},
+		locations: {
+			label: "locations",
+			title: "География",
+			unlock: 4,
+			records: 6400,
+			distribution: "country: 22 значения · point: 100% заполнен",
+			fields: ["id", "country", "city", "point", "zone"],
+		},
+		reviews: {
+			label: "reviews",
+			title: "Отзывы",
+			unlock: 7,
+			records: 18400,
+			distribution: "text: длинные строки · rating: 5 значений",
+			fields: ["id", "product_id", "text", "rating", "created_at"],
+		},
+		events: {
+			label: "events",
+			title: "История событий",
+			unlock: 5,
+			records: 53000,
+			distribution: "created_at: физически упорядочен · type: 14 значений",
+			fields: ["id", "user_id", "type", "payload", "created_at"],
+		},
+		embeddings: {
+			label: "embeddings",
+			title: "Векторные представления",
+			unlock: 8,
+			records: 2400,
+			distribution: "vector: 768 измерений · product_id: уникален",
+			fields: ["id", "product_id", "vector", "model", "created_at"],
+		},
+	};
+	const PLANS = {
+		catalog: {
+			id: "catalog",
+			label: "Поиск товаров по категории",
+			table: "products",
+			fields: ["category"],
+			kind: "read",
+			baseFrequency: 1450,
+			selectivity: 0.82,
+		},
+		price: {
+			id: "price",
+			label: "Фильтрация по цене",
+			table: "products",
+			fields: ["price"],
+			kind: "read",
+			baseFrequency: 860,
+			selectivity: 0.18,
+		},
+		login: {
+			id: "login",
+			label: "Поиск пользователя по логину",
+			table: "users",
+			fields: ["login"],
+			kind: "read",
+			baseFrequency: 680,
+			selectivity: 0.004,
+			minMonth: 2,
+		},
+		orders: {
+			id: "orders",
+			label: "Создание заказа",
+			table: "orders",
+			fields: ["user_id", "created_at"],
+			kind: "write",
+			baseFrequency: 330,
+			selectivity: 0.02,
+			minMonth: 3,
+		},
+		payment: {
+			id: "payment",
+			label: "Проверка платежа",
+			table: "payments",
+			fields: ["order_id", "status"],
+			kind: "read",
+			baseFrequency: 460,
+			selectivity: 0.08,
+			minMonth: 3,
+		},
+		geo: {
+			id: "geo",
+			label: "Поиск ближайшего пункта",
+			table: "locations",
+			fields: ["point"],
+			kind: "read",
+			baseFrequency: 320,
+			selectivity: 0.025,
+			minMonth: 4,
+		},
+		analytics: {
+			id: "analytics",
+			label: "Отчёт аналитика по событиям",
+			table: "events",
+			fields: ["type", "created_at"],
+			kind: "read",
+			baseFrequency: 52,
+			selectivity: 0.62,
+			minMonth: 5,
+		},
+		review: {
+			id: "review",
+			label: "Текстовый поиск по отзывам",
+			table: "reviews",
+			fields: ["text"],
+			kind: "read",
+			baseFrequency: 520,
+			selectivity: 0.09,
+			minMonth: 7,
+		},
+		similar: {
+			id: "similar",
+			label: "Похожие товары",
+			table: "embeddings",
+			fields: ["vector"],
+			kind: "read",
+			baseFrequency: 240,
+			selectivity: 0.01,
+			minMonth: 8,
+		},
+		bulkPrice: {
+			id: "bulkPrice",
+			label: "Массовое обновление цен",
+			table: "products",
+			fields: ["price"],
+			kind: "write",
+			baseFrequency: 90,
+			selectivity: 1,
+			minMonth: 10,
+			updateField: "price",
+		},
+		sales: {
+			id: "sales",
+			label: "Подтверждение заказа в акции",
+			table: "orders",
+			fields: ["status", "created_at"],
+			kind: "write",
+			baseFrequency: 640,
+			selectivity: 0.03,
+			minMonth: 11,
+			updateField: "status",
+		},
+		returns: {
+			id: "returns",
+			label: "Послепраздничные возвраты",
+			table: "orders",
+			fields: ["status", "created_at"],
+			kind: "write",
+			baseFrequency: 430,
+			selectivity: 0.06,
+			minMonth: 12,
+			updateField: "status",
+		},
+	};
+	const EVENTS = [
+		{
+			month: 1,
+			actor: "Техлид",
+			status: "утверждено",
+			title: "Каталог растёт быстрее, чем обещали",
+			text: "Первое задание Валеры — найти товар без права на ещё один ручной отчёт.",
+		},
+		{
+			month: 2,
+			actor: "Продакт",
+			status: "утверждено",
+			title: "Регистрация пользователей",
+			text: "Логины должны находиться быстро. Диск оставили прежним.",
+		},
+		{
+			month: 3,
+			actor: "Маркетолог",
+			status: "утверждено",
+			title: "Маркетинг запустил акцию к 8 марта",
+			text: "Создание заказов и проверки платежей теперь конкурируют за запись.",
+		},
+		{
+			month: 4,
+			actor: "Продакт",
+			status: "предварительно",
+			title: "Международная экспансия",
+			text: "Географический поиск нужен к концу квартала. Пока никто не знает точную дату.",
+		},
+		{
+			month: 5,
+			actor: "Аналитик",
+			status: "утверждено",
+			title: "Один небольшой SELECT",
+			text: "Небольшой — это 52 тяжёлых отчёта в минуту по истории событий.",
+		},
+		{
+			month: 6,
+			actor: "Генеральный директор",
+			status: "отменено",
+			title: "Международную экспансию отменяем",
+			text: "Ранее подготовленные индексы никуда сами не исчезнут.",
+		},
+		{
+			month: 7,
+			actor: "Продакт",
+			status: "угроза переноса",
+			title: "Отзывы и текстовый поиск",
+			text: "Поиск по тексту нужен к августу. GIN и Trie открыты для экспериментов.",
+		},
+		{
+			month: 8,
+			actor: "Продакт",
+			status: "утверждено",
+			title: "Персонализация",
+			text: "Поиск похожих товаров запускается на векторах. Граф соседей и кластеры делят память с остальными таблицами.",
+		},
+		{
+			month: 9,
+			actor: "Маркетолог",
+			status: "предварительно",
+			title: "Поиск снова стал главным экраном",
+			text: "Частота каталога и отзывов растёт, а финансовый директор просит экономить.",
+		},
+		{
+			month: 10,
+			actor: "Поставщик",
+			status: "утверждено",
+			title: "Массовое обновление цен",
+			text: "Цена меняется у большого числа товаров. Индексы тоже придётся обновлять.",
+		},
+		{
+			month: 11,
+			actor: "Маркетолог",
+			status: "утверждено",
+			title: "11.11 и Чёрная пятница",
+			text: "Чтение и оформление заказов одновременно выходят на пик.",
+		},
+		{
+			month: 12,
+			actor: "Финансовый директор",
+			status: "утверждено",
+			title: "Предновогодний ажиотаж",
+			text: "Теперь в бюджете 19 МиБ памяти. Очередь заказов и возвратов общая.",
+		},
+	];
+	const QUARTER_PLANS = [
+		"Развитие каталога и регистрация пользователей",
+		"Доставка и международная экспансия",
+		"Персонализация и развитие поиска",
+		"Масштабирование продаж и сезонные акции",
+	];
+	const seasons = [
+		"Январские праздники и возвраты",
+		"23 февраля",
+		"8 марта",
+		"Пилот доставки",
+		"Майские праздники",
+		"Сезон отпусков",
+		"Летние отзывы",
+		"Подготовка к учебному году",
+		"Начало учебного года",
+		"Переоценка ассортимента",
+		"11.11 и Чёрная пятница",
+		"Предновогодний ажиотаж",
+	];
+	const seasonLoad = [
+		0.82, 1.1, 1.55, 1, 1.16, 0.84, 0.9, 1.25, 1.15, 1.1, 2.1, 1.85,
+	];
+	const goals = [
+		"sku",
+		"login",
+		"payment",
+		"geo",
+		"analytics",
+		"orders",
+		"review",
+		"similar",
+		"prefix",
+		"bulkPrice",
+		"sales",
+		"sales",
+	];
+	const goalText = [
+		"Находить товар по артикулу",
+		"Авторизовать покупателей",
+		"Проверять оплату заказа",
+		"Подбирать пункт выдачи",
+		"Собирать отчёт за сутки",
+		"Записывать заказы в сезон отпусков",
+		"Искать отзывы по словам",
+		"Подбирать похожие товары",
+		"Дополнять название на лету",
+		"Принять новый прайс поставщика",
+		"Провести заказы распродажи",
+		"Принять декабрьские заказы",
+	];
+	const columns = {
+		id: ["bigint", 1],
+		category: ["enum", 5],
+		price: ["numeric", 0.18],
+		name: ["text", 0.86],
+		created_at: ["timestamp", 0.95],
+		rating: ["smallint", 5],
+		login: ["text", 1],
+		email: ["text", 1],
+		country: ["text", 22],
+		user_id: ["bigint", 0.18],
+		status: ["enum", 5],
+		total: ["numeric", 0.6],
+		order_id: ["bigint", 1],
+		amount: ["numeric", 0.7],
+		paid_at: ["timestamp", 0.91],
+		city: ["text", 120],
+		point: ["point", 1],
+		zone: ["int", 8],
+		product_id: ["bigint", 0.15],
+		text: ["tsvector", 0.92],
+		type: ["enum", 14],
+		payload: ["jsonb", 0.77],
+		vector: ["vector(768)", 1],
+		model: ["text", 3],
+	};
+	const subsets = {
+		products: ["category", "sale", 0.16],
+		users: ["country", "RU", 0.7],
+		orders: ["status", "open", 0.12],
+		payments: ["status", "paid", 0.78],
+		locations: ["zone", "1", 0.14],
+		reviews: ["rating", "5", 0.56],
+		events: ["type", "view", 0.38],
+		embeddings: ["model", "v2", 0.67],
+	};
+	function predicate(table) {
+		const [field, value] = subsets[table];
+		return `${field} = '${value}'`;
+	}
+	const settings = {
+		"B+Tree": ["fillfactor", [70, 90], 90],
+		Hash: ["Корзин на блок", [32, 64], 32],
+		"Inverted / GIN": ["Отложенная запись", ["выкл", "вкл"], "выкл"],
+		BRIN: ["Страниц в диапазоне", [16, 64], 64],
+		"R-Tree": ["Ёмкость узла", [16, 64], 16],
+		"Trie / Radix": ["Сжатие префиксов", ["выкл", "вкл"], "выкл"],
+		Bitmap: ["Сжатие битовых карт", ["выкл", "вкл"], "выкл"],
+		"Bloom Index": ["Бит на ключ", [4, 12], 4],
+		HNSW: ["Связей M", [8, 24], 8],
+		"IVF-Flat": ["Доля кластеров для поиска", ["5%", "20%"], "5%"],
+	};
+	const operations = {
+		sku: ["eq"],
+		catalog: ["eq"],
+		price: ["range"],
+		combo: ["eq", "range"],
+		login: ["eq"],
+		payment: ["eq", "eq"],
+		geo: ["space"],
+		analytics: ["range"],
+		review: ["text"],
+		similar: ["vector"],
+		prefix: ["prefix"],
+		filters: ["eq", "eq"],
+	};
+	Object.assign(PLANS, {
+		sku: {
+			id: "sku",
+			label: "Товар по артикулу",
+			table: "products",
+			fields: ["id"],
+			kind: "read",
+			baseFrequency: 120,
+			selectivity: 0,
+		},
+		combo: {
+			id: "combo",
+			label: "Акционный каталог по цене",
+			table: "products",
+			fields: ["category", "price"],
+			kind: "read",
+			baseFrequency: 84,
+			selectivity: 0.012,
+			scope: true,
+		},
+		prefix: {
+			id: "prefix",
+			label: "Подсказки при вводе названия",
+			table: "products",
+			fields: ["name"],
+			kind: "read",
+			baseFrequency: 170,
+			selectivity: 0.01,
+			minMonth: 7,
+		},
+		filters: {
+			id: "filters",
+			label: "Рейтинг в акционном каталоге",
+			table: "products",
+			fields: ["category", "rating"],
+			kind: "read",
+			baseFrequency: 200,
+			selectivity: 0.035,
+			minMonth: 3,
+			scope: true,
+		},
+	});
+	PLANS.analytics.fields = ["created_at"];
+	PLANS.analytics.selectivity = 0.025;
+	PLANS.analytics.label = "События за сутки";
+	PLANS.bulkPrice.minMonth = 1;
+	PLANS.catalog.baseFrequency = 72;
+	PLANS.price.baseFrequency = 85;
+	PLANS.login.baseFrequency = 125;
+	PLANS.payment.baseFrequency = 90;
+	PLANS.payment.scope = true;
+	PLANS.similar.scope = true;
+	PLANS.geo.scope = true;
+	PLANS.geo.baseFrequency = 70;
+	PLANS.review.baseFrequency = 90;
+	PLANS.orders.baseFrequency = 160;
+	PLANS.similar.baseFrequency = 60;
+	PLANS.sales.baseFrequency = 270;
+	const intake = [
+		["products", "Поступление товаров", 12],
+		["users", "Регистрация покупателей", 30],
+		["payments", "Приём платежей", 46],
+		["locations", "Синхронизация пунктов выдачи", 8],
+		["reviews", "Публикация отзывов", 26],
+		["events", "Запись событий", 120],
+		["embeddings", "Загрузка векторов", 18],
+	];
+	for (const [table, label, frequency] of intake) {
+		const id = "insert_" + table;
+		PLANS[id] = {
+			id,
+			table,
+			label,
+			kind: "write",
+			fields: TABLES[table].fields,
+			baseFrequency: frequency,
+			selectivity: 0,
+			minMonth: TABLES[table].unlock,
+		};
+	}
+	function createGame(seed) {
+		const random = rng(seed);
+		const scenario = Array.from({ length: 12 }, () =>
+			Object.fromEntries(
+				Object.keys(PLANS).map((id) => [id, 0.85 + 0.3 * random()]),
+			),
+		);
+		return {
+			seed: seed >>> 0,
+			scenario,
+			geoReturn: seed % 3 === 0,
+			month: 1,
+			phase: "planning",
+			tables: TABLES,
+			activeTables: ["products"],
+			indexes: [],
+			serial: 0,
+			incidents: [],
+			cancelledPlans: [],
+			decisions: [],
+			periodResults: [],
+			queryGroups: [],
+			requirements: [],
+			metrics: { read: 0, write: 0, queue: 0, score: 0, disk: 0, memory: 0 },
+			message: EVENTS[0].text,
+		};
+	}
+	function rng(seed) {
+		let x = seed >>> 0;
+		return () => {
+			x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+			return x / 4294967296;
+		};
+	}
+	function rows(s, key) {
+		let t = TABLES[key];
+		return Math.round(t.records * (1 + 0.34 * Math.max(0, s.month - t.unlock)));
+	}
+	function card(s, t, field) {
+		if (t === "embeddings" && field === "product_id") return rows(s, t);
+		const ratio = columns[field][1];
+		return ratio <= 1 ? Math.max(1, Math.round(rows(s, t) * ratio)) : ratio;
+	}
+	function availableQueries(s, actual = false) {
+		return Object.values(PLANS)
+			.filter(
+				(q) =>
+					(q.minMonth || 1) <= s.month &&
+					s.activeTables.includes(q.table) &&
+					!(q.id === "geo" && s.month >= 6 && !(s.geoReturn && s.month >= 9)) &&
+					!(q.id === "returns" && s.month !== 12),
+			)
+			.map((q) => {
+				const factor = q.id === "bulkPrice" ? (s.month === 10 ? 2.4 : 0.35) : 1;
+				const frequency = Math.round(
+					q.baseFrequency *
+						seasonLoad[s.month - 1] *
+						factor *
+						(actual ? s.scenario[s.month - 1][q.id] : 1),
+				);
+				const selectivity =
+					q.id === "sku"
+						? 1 / rows(s, q.table)
+						: q.id === "catalog"
+							? 0.75 + (s.seed % 9) / 100
+							: q.selectivity;
+				return { ...q, frequency, selectivity };
+			});
+	}
+	function applicable(method, field) {
+		const type = columns[field][0];
+		if (["HNSW", "IVF-Flat"].includes(method)) return field === "vector";
+		if (method === "R-Tree") return field === "point";
+		if (method === "Inverted / GIN")
+			return ["tsvector", "jsonb"].includes(type);
+		if (method === "Trie / Radix") return type === "text";
+		return !["vector(768)", "point", "tsvector", "jsonb"].includes(type);
+	}
+	function saveIndex(s, draft, id = null) {
+		if (s.phase !== "planning" || !s.activeTables.includes(draft.table))
+			return { error: "Выбери доступную таблицу в начале месяца." };
+		const m = METHODS[draft.method],
+			fs = draft.fields,
+			t = TABLES[draft.table];
+		if (!m || m.unlock > s.month) return { error: "Этот метод ещё не открыт." };
+		if (
+			!Array.isArray(fs) ||
+			!fs.length ||
+			fs.some((f) => !t.fields.includes(f)) ||
+			new Set(fs).size !== fs.length
+		)
+			return { error: "Выбери разные поля в нужном порядке." };
+		if (
+			!fs.every((f) => applicable(draft.method, f)) ||
+			(!["B+Tree", "Bitmap", "Bloom Index"].includes(draft.method) &&
+				fs.length !== 1)
+		)
+			return { error: "Метод не поддерживает выбранный набор полей." };
+		const partial = draft.partial || "";
+		if (partial && partial !== predicate(draft.table))
+			return { error: "Условие отсутствует в статистике таблицы." };
+		const [, choices, def] = settings[draft.method];
+		const param = String(draft.params || def);
+		if (!choices.map(String).includes(param))
+			return { error: "Выбери значение параметра из списка." };
+		const spec = {
+			table: draft.table,
+			method: draft.method,
+			fields: [...fs],
+			partial,
+			params: param,
+		};
+		if (
+			s.indexes.some(
+				(i) =>
+					i.id !== id &&
+					i.table === spec.table &&
+					i.method === spec.method &&
+					String(i.fields) === String(fs) &&
+					i.partial === partial &&
+					i.params === param,
+			)
+		)
+			return { error: "Такой индекс уже построен." };
+		if (id && !s.indexes.some((i) => i.id === id))
+			return { error: "Индекс уже удалён." };
+		const next = structuredClone(s);
+		const idx = { ...spec, id: id || `idx-${++next.serial}` };
+		next.indexes = next.indexes.filter((i) => i.id !== id).concat(idx);
+		next.decisions.push({
+			month: s.month,
+			type: id ? "edit" : "add",
+			text: `${id ? "Перестроен" : "Создан"} ${label(idx)}`,
+		});
+		return next;
+	}
+	function addIndex(s, d) {
+		return saveIndex(s, d);
+	}
+	function removeIndex(s, id) {
+		if (s.phase !== "planning") return s;
+		const old = s.indexes.find((i) => i.id === id);
+		if (!old) return s;
+		return {
+			...s,
+			indexes: s.indexes.filter((i) => i.id !== id),
+			decisions: [
+				...s.decisions,
+				{ month: s.month, type: "remove", text: `Снят ${label(old)}` },
+			],
+		};
+	}
+	function label(i) {
+		return `${i.method} · ${i.table} (${i.fields.join(" → ")})${i.partial ? " WHERE " + i.partial : ""}`;
+	}
+	function footprint(s, i) {
+		const dense = i.params === String(settings[i.method][1][1]);
+		const factor =
+			{
+				"B+Tree": dense ? 0.94 : 1.2,
+				Hash: dense ? 1.3 : 1,
+				"Trie / Radix": dense ? 0.7 : 1,
+				Bitmap: dense ? 0.6 : 1,
+				"Bloom Index": dense ? 1.6 : 1,
+				HNSW: dense ? 1.6 : 1,
+				BRIN: dense ? 0.6 : 1,
+				"R-Tree": dense ? 0.85 : 1,
+			}[i.method] || 1;
+		const entries = rows(s, i.table) * (i.partial ? subsets[i.table][2] : 1);
+		const bytes = i.fields.includes("vector")
+			? 3150
+			: i.fields.includes("text")
+				? 145
+				: 36 + 16 * (i.fields.length - 1);
+		const disk = (entries * bytes * METHODS[i.method].disk * factor) / 1048576;
+		return { disk, memory: disk * 0.54 * METHODS[i.method].memory };
+	}
+	function resources(s) {
+		let disk = 0,
+			memory = 0;
+		for (const table of s.activeTables) {
+			const base =
+				(rows(s, table) *
+					(table === "embeddings" ? 3200 : table === "reviews" ? 450 : 128)) /
+				1048576;
+			disk += base;
+			memory += base * 0.055;
+		}
+		for (const i of s.indexes) {
+			const usage = footprint(s, i);
+			disk += usage.disk;
+			memory += usage.memory;
+		}
+		return {
+			disk: Math.round(disk * 10) / 10,
+			memory: Math.round(memory * 10) / 10,
+			diskLimit: 145,
+			memoryLimit: s.month >= 12 ? 19 : 23,
+		};
+	}
+	function planRead(s, q) {
+		const count = rows(s, q.table),
+			scan = Math.ceil(count / 24) * (q.id === "similar" ? 3 : 1);
+		let best = {
+			plan: "scan",
+			cost: scan,
+			reason: `Полный проход по ${Math.ceil(count / 24)} блокам, ${scan} операций.`,
+			usedIndex: null,
+			recall: 1,
+		};
+		let reason = "Подходящего индекса пока нет.";
+		for (const i of s.indexes.filter((i) => i.table === q.table)) {
+			if (i.partial && !q.scope) {
+				reason = "Фильтр запроса не гарантирует условие частичного индекса.";
+				continue;
+			}
+			const ops = operations[q.id];
+			let fraction = 1,
+				hits = 0;
+			const field = i.fields[0],
+				op = ops[q.fields.indexOf(field)];
+			let cost = Infinity,
+				recall = 1;
+			const high = i.params === String(settings[i.method][1][1]);
+			const portion = i.partial ? subsets[i.table][2] : 1;
+			if (i.method === "B+Tree") {
+				for (const field of i.fields) {
+					const pos = q.fields.indexOf(field);
+					if (pos < 0 || !["eq", "range", "prefix"].includes(ops[pos])) break;
+					fraction *=
+						q.fields.length === 1
+							? q.selectivity
+							: field === "category"
+								? 0.16
+								: field === "price"
+									? 0.075
+									: field === "order_id"
+										? 1 / count
+										: 0.25;
+					hits++;
+					if (ops[pos] !== "eq") break;
+				}
+				if (hits)
+					cost =
+						Math.log2(count * portion) + Math.max(1, count * fraction) * 0.25;
+			} else if (i.method === "Hash" && op === "eq")
+				cost =
+					1 +
+					count *
+						(q.fields.length === 1
+							? q.selectivity
+							: 1 / card(s, q.table, field)) *
+						0.23 *
+						(high ? 0.96 : 1);
+			else if (
+				i.method === "Bitmap" &&
+				i.fields.some((f) => ops[q.fields.indexOf(f)] === "eq")
+			) {
+				const n = i.fields.filter(
+					(f) => ops[q.fields.indexOf(f)] === "eq",
+				).length;
+				cost =
+					3 +
+					scan *
+						(n === q.fields.length ? q.selectivity : 0.3) *
+						(high ? 1.12 : 1);
+			} else if (i.method === "Bloom Index" && op === "eq") {
+				const select =
+					q.fields.length === 1 ? q.selectivity : 1 / card(s, q.table, field);
+				cost = 3 + scan * (1 - Math.pow(1 - select, 24) + (high ? 0.02 : 0.14));
+			} else if (i.method === "BRIN" && ["range", "eq"].includes(op)) {
+				cost =
+					4 +
+					scan * (field === "created_at" ? 0.06 + (high ? 0.08 : 0.02) : 1.05);
+			} else if (i.method === "R-Tree" && op === "space")
+				cost = 5 + scan * q.selectivity * (high ? 2.6 : 1.8);
+			else if (i.method === "Inverted / GIN" && op === "text")
+				cost = 5 + scan * q.selectivity * (high ? 1.35 : 1);
+			else if (i.method === "Trie / Radix" && ["prefix", "eq"].includes(op))
+				cost = 3 + scan * q.selectivity * (high ? 1.3 : 1);
+			else if (i.method === "HNSW" && op === "vector") {
+				cost = 15 + Math.log2(count) * (high ? 2 : 1.6);
+				recall = high ? 0.99 : 0.93;
+			} else if (i.method === "IVF-Flat" && op === "vector") {
+				cost = 5 + scan * (high ? 0.2 : 0.05);
+				recall = high ? 0.95 : 0.82;
+			}
+			if (cost < best.cost) {
+				best = {
+					plan: label(i),
+					usedIndex: i.id,
+					cost,
+					recall,
+					reason: `${label(i)} ограничил поиск до ${Math.ceil(cost)} операций вместо ${scan}.`,
+				};
+			} else if (Number.isFinite(cost))
+				reason = `${label(i)} потребовал бы ${Math.ceil(cost)} операций при ${scan} у сканирования. Доля подходящих строк ${Math.round(q.selectivity * 100)}%.`;
+			else
+				reason = `${label(i)} не даёт пути доступа для ${q.fields.join(", ")} с этим предикатом или порядком ключей.`;
+		}
+		if (!best.usedIndex) best.reason += " " + reason;
+		return { ...best, scanCost: scan };
+	}
+	function writePlan(s, q) {
+		const change = q.updateField;
+		const indexes = s.indexes.filter(
+			(i) =>
+				i.table === q.table &&
+				(!change ||
+					i.fields.includes(change) ||
+					(subsets[i.table][0] === change && i.partial)),
+		);
+		const count =
+			q.id === "bulkPrice"
+				? s.month === 10
+					? 75
+					: 12
+				: q.id === "returns"
+					? 8
+					: 1;
+		const cost =
+			count *
+			(2.1 +
+				indexes.reduce(
+					(sum, i) =>
+						sum +
+						METHODS[i.method].write *
+							(i.fields.length * 0.3 + 1) *
+							(i.partial ? subsets[i.table][2] : 1) *
+							(i.method === "Inverted / GIN" && i.params === "вкл" ? 0.6 : 1) *
+							(i.method === "B+Tree" && i.params === "70" ? 0.75 : 1),
+					0,
+				));
+		return {
+			cost,
+			plan: indexes.length
+				? `Запись и обновление ${indexes.length} инд.`
+				: "Запись строк",
+			usedIndex: null,
+			recall: 1,
+			maintains: indexes.map(label),
+			reason: `${count} строк в пакете. ${indexes.length ? "Обновлены " + indexes.map(label).join(", ") + "." : "Затрат на поддержку индексов нет."}`,
+		};
+	}
+	function goal(s) {
+		return goals[s.month - 1];
+	}
+	const budgets = {
+		sku: 5,
+		catalog: 240,
+		price: 45,
+		combo: 14,
+		login: 6,
+		payment: 10,
+		geo: 12,
+		analytics: 20,
+		orders: 10,
+		review: 25,
+		similar: 25,
+		prefix: 10,
+		bulkPrice: 12,
+		sales: 11,
+		returns: 12,
+		filters: 25,
+	};
+	function runPeriod(input) {
+		if (input.phase !== "planning") return input;
+		const s = structuredClone(input),
+			usage = resources(s),
+			groups = availableQueries(s, true);
+		let read = 0,
+			write = 0;
+		const prev = s.periodResults.at(-1);
+		const queries = groups.map((q) => {
+			const p = q.kind === "write" ? writePlan(s, q) : planRead(s, q);
+			const work = p.cost * q.frequency;
+			if (q.kind === "read") read += work;
+			else write += work;
+			return { ...q, ...p, cost: Math.ceil(p.cost), work };
+		});
+		const capacity = 570000;
+		const backlog = Math.max(0, read + write - capacity);
+		const queue = Math.round(
+			backlog /
+				Math.max(
+					1,
+					(read + write) / groups.reduce((n, q) => n + q.frequency, 0),
+				),
+		);
+		const pressure =
+			1 +
+			backlog / capacity +
+			Math.max(0, usage.memory / usage.memoryLimit - 1) +
+			Math.max(0, usage.disk / usage.diskLimit - 1) * 2;
+		const incidents = [];
+		for (const q of queries) {
+			q.ms = Math.max(1, Math.round((1 + q.cost * 0.06) * pressure));
+			const previous = prev?.queries.find((old) => old.id === q.id);
+			q.delta = previous ? q.ms - previous.ms : null;
+			q.sla = budgets[q.id] ?? 10;
+			q.ok = q.ms <= q.sla && q.recall >= 0.9;
+			if (!q.ok) {
+				let tip =
+					q.kind === "write"
+						? "Сравни стоимость записи после снятия индекса по изменяемому полю."
+						: q.id === "similar"
+							? "Увеличь полноту векторного поиска или освободи память."
+							: `Проверь распределение ${q.fields[0]} и порядок полей в ключе.`;
+				incidents.push({
+					kind: q.kind,
+					query: q.id,
+					title: q.label,
+					detail: `${q.ms} мс при цели ${q.sla} мс. ${q.reason} ${q.recall < 0.9 ? "Полнота ниже 90%. " : ""}${tip}`,
+				});
+			}
+		}
+		for (const [key, title] of [
+			["disk", "Диск"],
+			["memory", "Память"],
+		])
+			if (usage[key] > usage[key + "Limit"])
+				incidents.push({
+					kind: key,
+					title: key === "disk" ? "Диск заполнен" : "Память исчерпана",
+					detail: `${usage[key]} из ${usage[key + "Limit"]} МиБ. Избыточный рабочий набор добавил задержку. Сними редко используемые индексы.`,
+					query: null,
+				});
+		if (queue)
+			incidents.push({
+				kind: "queue",
+				title: "Очередь выросла",
+				detail: `${queue} запросов не успевают за минуту пикового потока. Больше всего работы требует «${[...queries].sort((a, b) => b.work - a.work)[0].label}».`,
+				query: null,
+			});
+		const target = queries.find((q) => q.id === goal(s));
+		const passed =
+			target.ok &&
+			usage.disk <= usage.diskLimit &&
+			usage.memory <= usage.memoryLimit;
+		const sla = queries.filter((q) => q.ok).length / queries.length;
+		const score = Math.max(
+			0,
+			Math.round(50 * sla + (passed ? 35 : 0) + 15 / pressure),
+		);
+		const requirement = {
+			name: goalText[s.month - 1],
+			passed,
+			query: target.id,
+			detail: `${target.ms} / ${target.sla} мс${usage.disk > usage.diskLimit ? " · превышен лимит диска" : ""}${usage.memory > usage.memoryLimit ? " · превышен лимит памяти" : ""}${target.id === "similar" ? " · полнота " + Math.round(target.recall * 100) + "%" : ""}`,
+		};
+		const metrics = {
+			...usage,
+			read: Math.round(read),
+			write: Math.round(write),
+			queue,
+			score,
+			sla,
+		};
+		let note = "";
+		if (
+			[6, 9].includes(s.month) &&
+			s.indexes.some((i) => i.table === "locations") &&
+			!queries.some((q) => q.id === "geo")
+		)
+			note = `Геопоиск снят с нагрузки. Индексы locations продолжают занимать ${s.indexes
+				.filter((i) => i.table === "locations")
+				.reduce((n, i) => n + footprint(s, i).disk, 0)
+				.toFixed(2)} МиБ.`;
+		const result = {
+			month: s.month,
+			score,
+			metrics,
+			incidents,
+			queries,
+			requirement,
+			note,
+		};
+		s.phase = "results";
+		s.queryGroups = queries;
+		s.incidents = incidents;
+		s.requirements = [requirement];
+		s.metrics = metrics;
+		s.periodResults.push(result);
+		return s;
+	}
+	function nextPeriod(s) {
+		if (s.phase !== "results") return s;
+		if (s.month === 12) return { ...s, phase: "year-end" };
+		const month = s.month + 1;
+		return {
+			...s,
+			month,
+			phase: "planning",
+			activeTables: Object.keys(TABLES).filter(
+				(t) => TABLES[t].unlock <= month,
+			),
+			cancelledPlans: month >= 6 && !s.geoReturn ? ["international"] : [],
+			queryGroups: [],
+			incidents: [],
+			requirements: [],
+		};
+	}
+	function report(s) {
+		const results = s.periodResults;
+		const score = Math.round(
+			results.reduce((n, r) => n + r.score, 0) / Math.max(1, results.length),
+		);
+		const incidents = results.flatMap((r) =>
+			r.incidents.map((i) => ({ ...i, month: r.month })),
+		);
+		const episodes = [];
+		for (const i of incidents) {
+			const key = i.kind + "-" + (i.query || "");
+			const old = episodes.find((e) => e.key === key && e.end === i.month - 1);
+			if (old) old.end = i.month;
+			else
+				episodes.push({
+					key,
+					start: i.month,
+					end: i.month,
+					title: i.title,
+					detail: i.detail,
+				});
+		}
+		return {
+			score,
+			incidents,
+			episodes,
+			requirements: results.map((r) => r.requirement),
+			metrics: s.metrics,
+			decisions: s.decisions,
+		};
+	}
+	function runYearFrom(s, until = 12) {
+		if (!Number.isInteger(until) || until < s.month || until > 12)
+			throw new RangeError("Месяц вне текущего года");
+		while (s.month < until) {
+			s = nextPeriod(runPeriod(s));
+		}
+		return runPeriod(s);
+	}
+	function runYear(seed) {
+		return report(runYearFrom(createGame(seed)));
+	}
+	window.IndexFactoryTest = {
+		createGame,
+		saveIndex,
+		addIndex,
+		removeIndex,
+		runPeriod,
+		nextPeriod,
+		runYear,
+		runYearFrom,
+		report,
+		methods: METHODS,
+		tables: TABLES,
+		plans: PLANS,
+	};
+	const app = document.getElementById("app");
+	const address = new URLSearchParams(location.search);
+	const fixedSeed = Number(address.get("seed") ?? 1207) >>> 0;
+	const guideKey = "dsa.guide.1.index-factory";
+	let guideDone = false;
+	try {
+		guideDone = localStorage.getItem(guideKey) === "done";
+	} catch {
+		// Storage may be disabled when the arcade runs from a local file.
+	}
+	function finishGuide() {
+		if (guideDone) return;
+		guideDone = true;
+		try {
+			localStorage.setItem(guideKey, "done");
+		} catch {
+			// guideDone still applies for the rest of this page.
+		}
+	}
+	let state = createGame(fixedSeed),
+		selectedTable = "products",
+		selectedQuery = "sku",
+		sheet = "",
+		editing = null,
+		draft,
+		message = "",
+		sample = null,
+		coach = 0,
+		trace = [],
+		lessonBefore = 0,
+		updatedPriceIndexes = [],
+		quarter = 1;
+	const labPrices = [
+		790, 1250, 970, 680, 4300, 1660, 720, 5100, 2800, 4990, 6200, 1190,
+	];
+	function num(x) {
+		return x.toLocaleString("ru-RU", { maximumFractionDigits: 1 });
+	}
+	function button(text, action, cls = "", extra = "") {
+		return `<button type="button" class="${cls}" data-action="${action}" ${extra}>${text}</button>`;
+	}
+	function status(s = state) {
+		if (s.month < 4) return "Предварительно запланировано";
+		if (s.month < 6) return "Утверждено";
+		if (s.geoReturn)
+			return s.month >= 9 ? "Утверждено" : "Под угрозой переноса";
+		return "Отменено";
+	}
+	function news() {
+		if (state.month === 6 && state.geoReturn)
+			return {
+				actor: "Продакт",
+				title: "Экспансию перенесли на осень",
+				text: "Запросов по карте пока не будет. Геоиндекс остаётся на диске до твоего решения.",
+			};
+		if (state.month === 9 && state.geoReturn)
+			return {
+				actor: "Продакт",
+				title: "Возвращаем карту доставки",
+				text: "Пилот возобновили. Пункты выдачи снова ищут по координатам.",
+			};
+		const e = EVENTS[state.month - 1];
+		return { actor: e.actor, title: e.title, text: e.text };
+	}
+	function fmtDelta(delta) {
+		return delta == null
+			? "первый замер"
+			: `${delta > 0 ? "+" : ""}${delta} мс за месяц`;
+	}
+	function last() {
+		return state.periodResults.at(-1);
+	}
+	function isPlanning() {
+		return state.phase === "planning";
+	}
+	function draftFor(t) {
+		return {
+			table: t,
+			method: "B+Tree",
+			fields: [t === "products" ? "price" : TABLES[t].fields[0]],
+			partial: "",
+			params: "90",
+		};
+	}
+	function setTable(t) {
+		selectedTable = t;
+	}
+	function openBuilder(id) {
+		editing = id || null;
+		draft = id
+			? structuredClone(state.indexes.find((i) => i.id === id))
+			: draftFor(selectedTable);
+		message = "";
+		sheet = "builder";
+	}
+	function lesson() {
+		const priceIndex = state.indexes.some(
+			(i) =>
+				i.table === "products" &&
+				i.fields[0] === "price" &&
+				i.method === "B+Tree" &&
+				!i.partial,
+		);
+		const step = coach === 0 ? 1 : coach === 1 ? (priceIndex ? 3 : 2) : 4;
+		const guideSteps = [
+			["Найди товар за 4 990 ₽", "Покупатель помнит только цену. Начни поиск и посмотри, сколько строк придётся проверить."],
+			["Построй индекс по цене", "Открой конструктор и примени B+Tree по полю price таблицы products."],
+			["Сравни два поиска", "Повтори поиск того же товара. Отметки покажут, какие цены пришлось сравнить с ключом."],
+			["Обнови цену товара", "Поставщик назначил цену 5 490 ₽. Обнови товар и посмотри, что пришлось записать."],
+		];
+		const actions = [
+			button("Найти товар", "scan", "primary"),
+			priceIndex
+				? button("Повторить поиск", "seek", "primary")
+				: button("Построить индекс", "build", "primary"),
+			button("Обновить цену", "update", "primary"),
+			button("Перейти к схеме", "schema", "secondary"),
+		];
+		const maxPrice = Math.max(...labPrices);
+		const receipt = labPrices.map((originalPrice, row) => {
+			const found = trace.includes(row) && row === 9;
+			const visited = trace.includes(row);
+			const price = coach === 3 && found ? 5490 : originalPrice;
+			const step = trace.indexOf(row) + 1;
+			const marker = found ? "✓ " : visited ? "• " : "";
+			return `<li class="slip ${visited ? "visited" : ""} ${found ? "found" : ""}"
+				aria-label="Строка ${row + 1}, ${num(price)} ₽${visited ? ", шаг " + step : ""}${found ? ", совпадение" : ""}">
+				<small>${marker}${String(row + 1).padStart(2, "0")}</small>
+				<i aria-hidden="true" class="column" style="--price-height:${100 * price / maxPrice}%"></i>
+				<b>${num(price)}</b>
+			</li>`;
+		}).join("");
+		const statusText = [
+			"12 строк в порядке поступления",
+			`Полный перебор: просмотрено ${lessonBefore} из 12 строк`,
+			`Сканирование — ${lessonBefore} строк, поиск по ключу — ${trace.length} сравнений`,
+			updatedPriceIndexes.length
+				? `Цена 4 990 → 5 490 ₽. Записана строка и обновлены индексы: ${updatedPriceIndexes.join(", ")}.`
+				: "Цена 4 990 → 5 490 ₽. Записана только строка.",
+		];
+		const guided = !guideDone && coach < 3;
+		const guideAttributes = guided
+			? `role="region" aria-label="Обучение" data-testid="first-round-guide" data-step="${step}"`
+			: "";
+		return `<article class="lesson" ${guideAttributes}>
+			${guided ? `<div class="lesson-guide-head"><b>Обучение · ${step} из 4</b>${button("Пропустить обучение", "skip-guide", "skip-guide")}</div>` : ""}
+			<h2>${guided ? guideSteps[step - 1][0] : ["Товар за 4 990 ₽", "Товар найден", "Поиск по индексу", "Цена обновлена"][coach]}</h2>
+			${guided ? `<p>${guideSteps[step - 1][1]}</p>` : ""}
+			<figure class="receipt"><figcaption><strong>Накладная</strong><span>Цены в рублях</span></figcaption>
+				<ol class="receipt-strip" aria-label="Учебная накладная на 12 товаров">${receipt}</ol>
+			</figure>
+			<div class="lesson-foot">${actions[coach]}<span role="status">${statusText[coach]}</span></div>
+		</article>`;
+	}
+	function tableView() {
+		const t = TABLES[selectedTable],
+			indexes = state.indexes.filter((i) => i.table === selectedTable);
+		return `<section id="schema"><div class="section-head"><h2>Схема базы</h2><span>${state.activeTables.length} / 8 таблиц</span></div><div class="folders">${state.activeTables.map((key) => button(`<i class="folder-icon"></i>${key}${last()?.incidents.some((i) => PLANS[i.query]?.table === key) ? " ⚠" : ""}`, "table", "tab " + (key === selectedTable ? "on" : ""), `data-table="${key}" aria-pressed="${key === selectedTable}"`)).join("")}</div><article class="file"><div class="file-head"><div><small>${t.title}</small><h3>${selectedTable}</h3></div><div><b>${num(rows(state, selectedTable))}</b><small>записей</small></div></div><div class="field-label"><span>Поле / тип</span><span>Различных значений</span></div>${t.fields
+			.map(
+				(f) =>
+					`<div class="field-row"><div><code>${f}</code> <small>${columns[f][0]}</small>${indexes
+						.filter((i) => i.fields.includes(f))
+						.map((i) =>
+							button(
+								`${i.method} · ${i.fields.indexOf(f) + 1}/${i.fields.length}`,
+								"edit",
+								"idx",
+								`data-id="${i.id}" ${isPlanning() ? "" : "disabled"}`,
+							),
+						)
+						.join(
+							"",
+						)}</div><span>${num(card(state, selectedTable, f))}</span></div>`,
+			)
+			.join(
+				"",
+			)}<p class="distribution">${t.distribution}${selectedTable === "products" ? ` · в самой частой категории ${Math.round((0.75 + (state.seed % 9) / 100) * 100)}% товаров` : ""}</p>${indexes.length ? `<div class="installed">${indexes.map((i) => button(label(i), "edit", "index-chip", `data-id="${i.id}" ${isPlanning() ? "" : "disabled"}`)).join("")}</div>` : ""}</article></section>`;
+	}
+	function listWorkload() {
+		const queries = isPlanning() ? availableQueries(state) : state.queryGroups;
+		const target = goal(state);
+		return [...queries].sort(
+			(a, b) =>
+				Number(b.id === target) - Number(a.id === target) ||
+				(b.minMonth || 1) - (a.minMonth || 1) ||
+				b.frequency - a.frequency,
+		);
+	}
+	function workload() {
+		const list = listWorkload();
+		return `<section class="load-card"><div class="section-head"><h2>Профиль нагрузки</h2><span>${isPlanning() ? "прогноз" : "замер"}, запросов/мин</span></div>${list.slice(0, 5).map(queryRow).join("")}${list.length > 5 ? button(`Все группы (${list.length})`, "all", "textbtn") : ""}</section>`;
+	}
+	function queryRow(q) {
+		const recent = last()?.queries.find((i) => i.id === q.id);
+		return button(
+			`<span class="op ${q.kind}" aria-label="${q.kind === "write" ? "Запись" : "Чтение"}" title="${q.kind === "write" ? "Запись" : "Чтение"}">${q.kind === "write" ? "W" : "R"}</span><span class="q-name"><b>${q.label}</b><small>${q.table} · ${recent ? recent.ms + " мс · " + (recent.plan === "scan" ? "сканирование" : recent.plan) : "цель ≤ " + (budgets[q.id] ?? 10) + " мс"}</small></span><strong>${num(q.frequency)}</strong>`,
+			"query",
+			"query-row",
+			`data-query="${q.id}"`,
+		);
+	}
+	function health() {
+		const m = resources(state),
+			r = last();
+		return `<section class="health"><div class="section-head"><h2>Ресурсы</h2><span>общие для базы</span></div>${[
+			["Диск", "disk"],
+			["Память", "memory"],
+		]
+			.map(
+				([label, key]) =>
+					`<div class="gauge"><span>${label}</span><meter aria-label="${label}" min="0" max="${m[key + "Limit"]}" value="${m[key]}"></meter><b>${num(m[key])} / ${m[key + "Limit"]} МиБ</b></div>`,
+			)
+			.join(
+				"",
+			)}${r ? `<div class="measure"><small>Замер · ${MONTHS[r.month - 1]}</small><span>Чтение <b>${num(r.metrics.read)}</b> · запись <b>${num(r.metrics.write)}</b> оп/мин</span><span>Очередь <b>${num(r.metrics.queue)}</b> · требования <b>${state.periodResults.filter((r) => r.requirement.passed).length}/${state.periodResults.length}</b></span></div>` : ""}</section>`;
+	}
+	function select(name, caption, choices, value) {
+		return `<label>${caption}<select id="${name}">${choices.map(([v, label]) => `<option value="${v}" ${String(v) === String(value) ? "selected" : ""}>${label}</option>`).join("")}</select></label>`;
+	}
+	function editor() {
+		const m = METHODS[draft.method],
+			opts = settings[draft.method];
+		return `<h2>${editing ? "Изменить индекс" : "Построить индекс"}</h2><div class="form-grid">${select(
+			"tableSelect",
+			"Таблица",
+			state.activeTables.map((t) => [t, t]),
+			draft.table,
+		)}${select(
+			"methodSelect",
+			"Метод",
+			Object.keys(METHODS)
+				.filter((k) => METHODS[k].unlock <= state.month)
+				.map((k) => [k, k]),
+			draft.method,
+		)}</div><p>${m.label}. ${methodHelp[draft.method]}</p><h3>Поля и порядок</h3><div class="choices">${TABLES[draft.table].fields.map((f) => button(`${draft.fields.includes(f) ? "✓ " : ""}${f}`, "field", draft.fields.includes(f) ? "chosen" : "", `data-field="${f}" aria-pressed="${draft.fields.includes(f)}"`)).join("")}</div><div class="ordered">${draft.fields.map((f, j) => `<span>${j + 1}. <code>${f}</code>${j ? button("←", "move", "", `data-pos="${j}" aria-label="Сдвинуть ${f} влево"`) : ""}</span>`).join(" → ") || "Выбери поле"}</div><div class="form-grid">${select(
+			"partialInput",
+			"Охват",
+			[
+				["", "Все строки"],
+				[
+					predicate(draft.table),
+					`${predicate(draft.table)} · ${Math.round(subsets[draft.table][2] * 100)}%`,
+				],
+			],
+			draft.partial,
+		)}${select(
+			"paramsInput",
+			opts[0],
+			opts[1].map((v) => [v, v]),
+			draft.params,
+		)}</div><div role="status" class="form-message">${message}</div><div class="buttons">${button(editing ? "Сохранить изменения" : "Применить индекс", "apply", "primary", 'id="addIndexBtn"')}${editing ? button("Удалить индекс", "remove", "danger") : ""}</div>`;
+	}
+	const methodHelp = {
+		"B+Tree":
+			"Сначала укажи поля равенства, затем диапазон. При fillfactor 70 в страницах остаётся место для записи.",
+		Hash: "Один ключ равенства. Дополнительные корзины уменьшают столкновения и занимают память.",
+		"Inverted / GIN":
+			"Список документов для каждого токена. Буфер ускоряет запись, поиск просматривает и буфер.",
+		BRIN: "Сводки диапазонов страниц особенно полезны при физическом порядке по времени.",
+		"R-Tree":
+			"Пересекающиеся области требуют повторных проверок. Широкие узлы компактнее.",
+		"Trie / Radix":
+			"Путь по символам ведёт к префиксу. Сжатие экономит память за счёт сравнения фрагментов.",
+		Bitmap:
+			"Карты значений пересекаются для нескольких фильтров. Изменение строк обновляет карты.",
+		"Bloom Index":
+			"Битовый фильтр пропускает ложные совпадения. Дополнительные биты уменьшают число перепроверок.",
+		HNSW: "Больше связей в графе повышает полноту и расход памяти.",
+		"IVF-Flat":
+			"Поиск посещает выбранную долю кластеров. Больше кластеров повышают полноту и задержку.",
+	};
+	function experiment(q) {
+		const n = Math.max(24, Math.round(rows(state, q.table) * 0.01)),
+			random = rng(state.seed + state.month * 83 + q.id.length);
+		let hits = 0;
+		if (q.kind === "write") {
+			const p = writePlan(state, q);
+			return (
+				"Пробный пакет · " +
+				p.reason +
+				" Примерная стоимость пакета " +
+				Math.floor(p.cost * 0.9) +
+				"–" +
+				Math.ceil(p.cost * 1.1) +
+				" операций до конкуренции за ресурсы."
+			);
+		}
+		for (let i = 0; i < n; i++) if (random() < q.selectivity) hits++;
+		const observed = (hits + 0.5) / (n + 1),
+			width = 1.96 * Math.sqrt((observed * (1 - observed)) / n);
+		return `Выборка ${num(n)} строк · совпадений ${hits}. Оценка доли строк ${Math.max(0, (observed - width) * 100).toFixed(1)}–${Math.min(100, (observed + width) * 100).toFixed(1)}%. Пробный план: ${q.kind === "write" ? writePlan(state, q).plan : planRead(state, { ...q, selectivity: observed }).plan}.`;
+	}
+	function eventStatus(month) {
+		if (month === 4) return status();
+		if (month > state.month + 1) return "Предварительно запланировано";
+		if (month === 7 && state.month < 7) return "Под угрозой переноса";
+		return "Утверждено";
+	}
+	function queryDetail() {
+		const q = listWorkload().find((q) => q.id === selectedQuery);
+		if (!q) return "";
+		const prev = last()?.queries.find((old) => old.id === q.id);
+		const ops = operations[q.id];
+		return `<h2>${q.label}</h2><p><code>${q.table}</code> · ${q.kind === "write" ? "запись" : "чтение"} · ${num(q.frequency)} запросов/мин · цель ≤ ${budgets[q.id] ?? 10} мс</p><div class="paper-note"><b>Условия запроса</b><p>${q.fields.map((f, i) => `${f} ${({ eq: "= значение", range: "в диапазоне", prefix: "по префиксу", text: "по токенам", vector: "по близости", space: "в области" })[ops?.[i]] || ""}`).join(" · ")}${q.scope ? " · " + predicate(q.table) : ""}</p>Доля строк по статистике · ${(100 * q.selectivity).toFixed(2)}%</div>${prev ? `<h3>Последний замер</h3><p>${prev.ms} мс · ${num(prev.cost)} оп/запрос · ${fmtDelta(prev.delta)}. ${prev.reason}</p>` : ""}${isPlanning() ? button("Эксперимент на выборке", "experiment", "secondary", 'id="experimentBtn"') : ""}<p role="status">${sample || ""}</p>`;
+	}
+	function quarterPlan() {
+		return `<h2>Бизнес-календарь</h2><div class="choices">${QUARTER_PLANS.map((_, i) => button(`${i + 1} квартал`, "quarter", quarter === i + 1 ? "chosen" : "", `data-quarter="${i + 1}"`)).join("")}</div><h3>${QUARTER_PLANS[quarter - 1]}</h3>${seasons
+			.slice(3 * (quarter - 1), 3 * quarter)
+			.map((name, i) => {
+				const month = (quarter - 1) * 3 + i + 1,
+					near = month <= state.month + 1;
+				return `<article class="calendar-row"><b>${MONTHS[month - 1]}</b><div>${name} · ${eventStatus(month)}<small>${near ? goalText[month - 1] + " · прогноз пика ×" + seasonLoad[month - 1] : "Даты и прогноз нагрузки уточняются"}</small></div></article>`;
+			})
+			.join(
+				"",
+			)}<p class="paper-note">Международная экспансия · ${status()}${state.month >= 4 ? " · locations" : ""}</p>`;
+	}
+	function monthlyCost(metrics) {
+		return `<figure class="cost">
+			<figcaption>Стоимость запросов за минуту</figcaption>
+			<div class="split" aria-hidden="true"><i style="flex:${metrics.read}"></i><i style="flex:${metrics.write}"></i></div>
+			<div class="legend"><span>Чтение <b>${num(metrics.read)} оп.</b></span><span>Запись <b>${num(metrics.write)} оп.</b></span></div>
+		</figure>`;
+	}
+	function results() {
+		const r = last();
+		return `<div class="eyebrow">Закрытие месяца · ${MONTHS[r.month - 1]}</div><h2>${r.requirement.passed ? "Бизнес принял работу" : "Бизнес вернул задачу"}</h2><div class="paper-note"><b>${r.requirement.name}</b><p>${r.requirement.detail} · ${r.score} баллов из 100</p></div>${monthlyCost(r.metrics)}<h3>Что произошло</h3><div class="readings">${r.queries.map((q) => `<details><summary><span class="dot ${q.ok ? "" : "bad"}"></span>${q.label} <b>${q.ms} мс</b></summary><p>${q.plan} · ${q.cost} оп/запрос · ${fmtDelta(q.delta)} · ${q.frequency}/мин.<br>${q.reason}</p></details>`).join("")}</div><h3>Инциденты и причины</h3>${r.note ? `<p>${r.note}</p>` : ""}${r.incidents.map((i) => `<details><summary>${i.title}</summary><p>${i.detail}</p></details>`).join("") || "<p>Группы уложились в заданные пределы.</p>"}<p>Очередь ${num(r.metrics.queue)} · диск ${num(r.metrics.disk)} МиБ · память ${num(r.metrics.memory)} МиБ.</p><div class="buttons">${button(state.month === 12 ? "Открыть годовой отчёт" : "Начать следующий месяц", "next", "primary", 'id="nextResultBtn"')}${button("Осмотреть схему", "close", "secondary")}</div>`;
+	}
+	function annual() {
+		const r = report(state),
+			history = state.periodResults,
+			done = r.requirements.filter((g) => g.passed).length;
+		const wins = history
+			.flatMap((h) =>
+				h.queries
+					.filter((q) => q.usedIndex)
+					.map((q) => ({ month: h.month, q })),
+			)
+			.sort(
+				(a, b) =>
+					(b.q.scanCost - b.q.cost) * b.q.frequency -
+					(a.q.scanCost - a.q.cost) * a.q.frequency,
+			);
+		const maintenance = history
+			.flatMap((h) =>
+				h.queries
+					.filter((q) => q.maintains?.length)
+					.map((q) => ({ month: h.month, q })),
+			)
+			.sort((a, b) => b.q.work - a.q.work);
+		const ok = r.score >= 75 && done >= 8;
+		const months = new Set(r.incidents.map((i) => i.month)).size;
+		return `<section class="annual"><div class="module-tag">31 декабря · Сценарий ${state.seed}</div><h1>${ok ? "Год выдержали" : "Год на разборе"}</h1><p>Закрыто ${done} из 12 обязательств. Для успешного года нужны 8 выполненных задач и средняя оценка 75.</p><div class="totals"><div><b>${r.score}/100</b><small>средняя оценка</small></div><div><b>${r.episodes.length}</b><small>инцидентов за ${months} мес.</small></div><div><b>${Math.round((100 * history.reduce((n, h) => n + h.metrics.sla, 0)) / 12)}%</b><small>групп в SLA в среднем</small></div></div><div class="report-columns"><div><h2>Обязательства бизнеса</h2>${history.map((h) => `<details><summary>${h.requirement.passed ? "✓" : "×"} ${MONTHS[h.month - 1]} · ${h.requirement.name}</summary><p>${h.requirement.detail} · ${h.score} баллов</p></details>`).join("")}</div><div><h2>Архитектурные решения</h2><p>${wins.length ? `${MONTHS[wins[0].month - 1]} · ${wins[0].q.reason}` : "Все группы чтения сканировали таблицы."}</p><p>${maintenance.length ? `${MONTHS[maintenance[0].month - 1]} · ${maintenance[0].q.label}. ${maintenance[0].q.reason}` : "Запись обходилась без обслуживания индексов."}</p><p>Пиковое использование диска ${Math.round(Math.max(...history.map((h) => h.metrics.disk / h.metrics.diskLimit)) * 100)}%, памяти ${Math.round(Math.max(...history.map((h) => h.metrics.memory / h.metrics.memoryLimit)) * 100)}%.</p>${history
+			.filter((h) => h.note)
+			.map((h) => `<p>${MONTHS[h.month - 1]} · ${h.note}</p>`)
+			.join(
+				"",
+			)}<details><summary>Журнал изменений (${r.decisions.length})</summary>${r.decisions.map((d) => `<p>${MONTHS[d.month - 1]} · ${d.text}</p>`).join("") || "<p>Индексы не менялись.</p>"}</details><details><summary>Хронология инцидентов</summary>${r.episodes.map((e) => `<p>${MONTHS[e.start - 1]} · ${e.title} · ${e.end - e.start + 1} мес. ${e.detail}</p>`).join("") || "<p>Инцидентов не было.</p>"}</details></div></div><div class="buttons">${button("Повторить этот год", "retry", "primary")}${button("Новый сценарий", "new", "secondary")}</div></section>`;
+	}
+	function start(seed) {
+		state = createGame(seed);
+		selectedTable = "products";
+		selectedQuery = "sku";
+		sheet = "";
+		coach = 0;
+		trace = [];
+		sample = null;
+		lessonBefore = 0;
+		updatedPriceIndexes = [];
+		quarter = 1;
+		window.scrollTo(0, 0);
+	}
+	let dialogOpener;
+	function render() {
+		const previousControl = document.activeElement;
+		const keepFocus = previousControl?.matches("button:focus-visible, select:focus-visible");
+		const wasDialog = Boolean(previousControl?.closest("dialog"));
+		if (sheet && !wasDialog) dialogOpener = keepFocus ? previousControl : null;
+		const m = state.month,
+			n = news();
+		const period = `${MONTHS[m - 1]} · ${QUARTERS[m - 1]}`;
+		const navigation = `<nav aria-label="Управление годом">${button("Календарь", "plan", "ghost", 'id="planBtn"')}${button("Новая игра", "restart", "ghost")}</nav>`;
+		app.innerHTML = `<main class="frame">${state.phase === "year-end" ? `<header class="headline">${navigation}</header>${annual()}` : `<header class="headline">
+			<div><div class="months"><span>${period} · месяц ${m} из 12</span><div class="ticks" aria-hidden="true">${MONTHS.map((_, index) => `<i class="${index + 1 <= m ? "filled" : ""}" ${index + 1 === m ? 'aria-current="date"' : ""}></i>`).join("")}</div></div>
+			<h1>Валера, база горит.</h1></div>${navigation}</header><div class="bulletin"><b>${n.actor}</b><span>${n.title}. ${n.text}</span></div><div class="workshop"><div class="left">${m === 1 && isPlanning() ? lesson() : `<div class="mission"><div class="module-tag">Задача месяца · ${seasons[m - 1]}</div><h2>${goalText[m - 1]}</h2><p>${PLANS[goal(state)].label} · цель ≤ ${budgets[goal(state)]} мс${m === 8 ? " · полнота от 90%" : ""}.</p></div>`}${tableView()}</div><aside>${workload()}${health()}<div class="calendar-next">Ближайшее событие <b>${seasons[m] || "Годовой отчёт"}</b></div></aside></div><footer class="dock"><div><small>${MONTHS[m - 1]} · ${isPlanning() ? "планирование" : "итоги"}</small><b>${isPlanning() ? "Изменения схемы" : "Период закрыт"}</b></div><div class="buttons">${isPlanning() ? button("＋ Индекс", "build", "secondary") : button("Открыть разбор", "results", "secondary")}${isPlanning() ? button("Запустить месяц", "run", "primary", 'id="runBtn"') : button(m === 12 ? "Закрыть год" : "Следующий месяц", "next", "primary")}</div></footer>`}</main>`;
+		if (sheet) {
+			const views = {
+				builder: editor,
+				query: queryDetail,
+				all: () =>
+					`<h2>Все группы запросов</h2>${listWorkload().map(queryRow).join("")}`,
+				plan: quarterPlan,
+				results,
+				restart: () =>
+					`<h2>Начать новый год?</h2><p>Текущая партия завершится. Для повторения этого сценария выбери тот же год.</p><div class="buttons">${button("Другой сценарий", "new", "primary")}${button("Тот же год", "retry", "secondary")}</div>`,
+			};
+			const d = document.createElement("dialog");
+			d.className = "sheet";
+			d.innerHTML = `<div class="sheet-top"><span>INDEX FACTORY / ${period}</span>${button("Закрыть ×", "close", "ghost", 'aria-label="Закрыть окно"')}</div>${views[sheet]()}`;
+			app.append(d);
+			d.setAttribute("aria-label", d.querySelector("h2").textContent);
+			d.showModal();
+			d.addEventListener("cancel", (e) => {
+				e.preventDefault();
+				sheet = "";
+				render();
+			});
+		}
+		if (keepFocus) {
+			const scope = app.querySelector("dialog[open]") || app;
+			const control = wasDialog && !sheet ? dialogOpener : previousControl;
+			let target;
+			if (control) {
+				if (!sheet && (control.closest(".lesson-foot") || control.dataset.action === "skip-guide")) target = app.querySelector(".lesson-foot button");
+				if (!target && control.id) target = scope.querySelector("#" + CSS.escape(control.id));
+				if (!target && control.dataset.action) {
+					const keys = Object.entries(control.dataset);
+					target = [...scope.querySelectorAll("button[data-action]")].find((button) =>
+						keys.every(([key, value]) => button.dataset[key] === value),
+					);
+				}
+			}
+			if (!target && wasDialog && !sheet) target = app.querySelector(".annual .primary, .dock .primary");
+			target?.focus({ preventScroll: true });
+		}
+	}
+	app.addEventListener("click", (e) => {
+		const b = e.target.closest("button[data-action]");
+		if (!b) return;
+		const a = b.dataset.action;
+		switch (a) {
+			case "plan":
+				quarter = Math.ceil(state.month / 3);
+				sheet = "plan";
+				break;
+			case "quarter":
+				quarter = Number(b.dataset.quarter);
+				break;
+			case "restart":
+				sheet = "restart";
+				break;
+			case "new":
+				start(crypto.getRandomValues(new Uint32Array(1))[0]);
+				break;
+			case "retry":
+				start(state.seed);
+				break;
+			case "close":
+				sheet = "";
+				break;
+			case "table":
+				setTable(b.dataset.table);
+				break;
+			case "build":
+				openBuilder();
+				break;
+			case "edit":
+				openBuilder(b.dataset.id);
+				break;
+			case "field": {
+				const f = b.dataset.field;
+				draft.fields = draft.fields.includes(f)
+					? draft.fields.filter((x) => x !== f)
+					: [...draft.fields, f];
+				message = "";
+				break;
+			}
+			case "move": {
+				let i = Number(b.dataset.pos);
+				[draft.fields[i - 1], draft.fields[i]] = [
+					draft.fields[i],
+					draft.fields[i - 1],
+				];
+				break;
+			}
+			case "remove":
+				state = removeIndex(state, editing);
+				sheet = "";
+				break;
+			case "apply": {
+				const next = saveIndex(state, draft, editing);
+				if (next.error) {
+					message = next.error;
+					break;
+				}
+				state = next;
+				selectedTable = draft.table;
+				sheet = "";
+				break;
+			}
+			case "query":
+				selectedQuery = b.dataset.query;
+				sample = null;
+				sheet = "query";
+				break;
+			case "all":
+				sheet = "all";
+				break;
+			case "experiment":
+				sample = experiment(listWorkload().find((q) => q.id === selectedQuery));
+				break;
+			case "scan": {
+				trace = [];
+				for (let i = 0; i < labPrices.length; i++) {
+					trace.push(i);
+					if (labPrices[i] === 4990) break;
+				}
+				lessonBefore = trace.length;
+				coach = 1;
+				break;
+			}
+			case "seek": {
+				trace = [];
+				const order = labPrices
+					.map((price, i) => ({ price, i }))
+					.sort((a, b) => a.price - b.price);
+				let lo = 0,
+					hi = order.length - 1;
+				while (lo <= hi) {
+					const mid = (lo + hi) >> 1;
+					trace.push(order[mid].i);
+					if (order[mid].price === 4990) break;
+					if (order[mid].price < 4990) lo = mid + 1;
+					else hi = mid - 1;
+				}
+				coach = 2;
+				break;
+			}
+			case "skip-guide":
+				finishGuide();
+				break;
+			case "update":
+				updatedPriceIndexes = writePlan(state, PLANS.bulkPrice).maintains;
+				finishGuide();
+				coach = 3;
+				trace = [9];
+				break;
+			case "schema":
+				document.getElementById("schema").scrollIntoView({ block: "center" });
+				return;
+			case "run":
+				if (state.month === 1) finishGuide();
+				state = runPeriod(state);
+				sheet = "results";
+				break;
+			case "results":
+				sheet = "results";
+				break;
+			case "next":
+				state = nextPeriod(state);
+				sheet = "";
+				window.scrollTo(0, 0);
+				break;
+			default:
+				return;
+		}
+		render();
+	});
+	app.addEventListener("change", (e) => {
+		switch (e.target.id) {
+			case "tableSelect":
+				draft = { ...draftFor(e.target.value) };
+				break;
+			case "methodSelect":
+				draft.method = e.target.value;
+				draft.params = String(settings[draft.method][2]);
+				break;
+			case "paramsInput":
+				draft.params = e.target.value;
+				break;
+			case "partialInput":
+				draft.partial = e.target.value;
+				break;
+			default:
+				return;
+		}
+		message = "";
+		render();
+	});
+	render();
+})();
+</script>
+</body>
+</html>
+
+

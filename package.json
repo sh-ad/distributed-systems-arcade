@@ -1,0 +1,33 @@
+{
+  "name": "distributed-systems-arcade",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build && node scripts/standalone.mjs",
+    "test": "vitest run",
+    "preview": "vite preview",
+    "e2e": "node tests/e2e.mjs",
+    "e2e:batch": "node tests/batch-blast.e2e.mjs",
+    "e2e:retry": "node tests/retry-storm.mjs",
+    "e2e:release": "node tests/release-manager.mjs",
+    "typecheck": "tsc -b",
+    "lint": "biome lint src --diagnostic-level=error",
+    "test:portable": "node tests/portable.mjs"
+  },
+  "dependencies": {
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "typescript": "latest",
+    "vite": "latest",
+    "vitest": "latest"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "playwright": "^1.65.2"
+  }
+}

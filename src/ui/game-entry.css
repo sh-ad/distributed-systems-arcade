@@ -1,0 +1,42 @@
+html:has(dialog.game-intro[open]) { overflow:hidden; }
+.game-entry-wait { min-height:100dvh; background:#111625; }
+.game-intro {
+	box-sizing:border-box; padding:0; width:min(740px,calc(100vw - 32px)); max-height:calc(100dvh - 32px);
+	border:1px solid #526075; border-radius:14px; background:#1a2233; color:#ecf1f8;
+	font:15px/1.45 system-ui,sans-serif; overscroll-behavior:contain;
+}
+.game-intro::backdrop { background:rgb(8 13 23 / 83%); }
+.game-intro[open] { display:grid; grid-template-columns: 31% 1fr; }
+.game-intro-identity { background:var(--plate-paper); color:#1b2330; align-content:center; padding-block:18px; }
+.game-intro .game-intro-art { width:100%; height:auto; aspect-ratio:480/414; border-radius:0; }
+.game-intro h1 { margin:10px 19px 14px; font:500 clamp(27px,3.1vw,40px)/1.05 Tektur,system-ui,sans-serif; letter-spacing:-.05em; }
+.game-intro-content { padding:clamp(18px,3vw,32px); }
+.game-intro-goal { margin:0 0 18px; font-size:clamp(17px,1.6vw,21px); line-height:1.3; font-weight:600; text-wrap:pretty; }
+.game-intro h2 { margin:0; font:650 14px/1.4 system-ui,sans-serif; color:#f4f7fb; }
+.game-intro ul { padding-inline-start:18px; margin:6px 0 18px; }
+.game-intro li { padding-inline-start:2px; margin-bottom:5px; }
+.game-intro li::marker { color:var(--plate-paper); }
+.game-intro-book { padding-block:12px; border-block:1px solid #415063; font-size:13px; }
+.game-intro-book h2 { margin-bottom:6px; }
+.game-intro-book h2 span { color:#b3c2d2; font-weight:400; margin-inline-start:.4em; }
+.game-intro-book p { margin:2px 0; }
+.game-intro-book .game-intro-connection { margin-top:7px; color:#c0cddd; }
+.game-intro-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:18px; }
+.game-intro-buttons button { border:1px solid transparent; border-radius:7px; min-height:44px; padding:8px 14px; font:650 14px/1.2 system-ui,sans-serif; cursor:pointer; }
+.game-intro-enter { background:var(--plate-paper); color:#152032; }
+.game-intro-exit { background:transparent; color:#cfdae7; }
+.game-intro button:focus-visible,.arcade-topbar button.arcade-help:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+.arcade-topbar .arcade-help { background:transparent; color:var(--arcade-muted,#cad6e5); border:0; cursor:pointer; min-height:44px; min-width:40px; font:600 13px/1.2 system-ui,sans-serif; padding:4px; }
+.arcade-help span { display:inline-grid; place-items:center; border:1px solid currentColor; width:19px; height:19px; border-radius:50%; }
+.arcade-home-tools { display:flex; align-items:center; gap:3px; min-width:0; }
+@media (max-width:600px) {
+	.game-intro[open] { display:block; }
+	.game-intro-identity { display:flex; align-items:center; gap:14px; padding:0 14px 0 0; }
+	.game-intro .game-intro-art { width:82px; flex:none; }
+	.game-intro h1 { font-size:26px; margin:0; }
+	.game-intro-content { padding:16px; font-size:14px; }
+	.game-intro-goal { margin-bottom:12px; }
+	.game-intro ul { margin-bottom:12px; }
+	.game-intro-buttons { margin-top:12px; }
+}
+.game-intro h1:focus { outline:none; }
