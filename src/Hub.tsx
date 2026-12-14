@@ -33,9 +33,9 @@ import { ArcadeTopbar } from "./ui/ArcadeTopbar";
 export const levels = roundNames;
 function ParticipantList() {
 	const [active, setActive] = useState(readPlayer);
-	return <section aria-label="Участники">
+	return <section className="roster-page" aria-label="Участники">
 		<p><strong>{active?.first} {active?.last}</strong> · Код <code>{active?.code}</code></p>
-		<details><summary>Список участников</summary>
+		<h2>Сохранённые участники</h2>
 			<p>Профили сохранены в этом браузере.</p>
 			<ul>{participants().map(person => <li key={person.code}>
 				<button type="button" disabled={active?.code === person.code} onClick={() => setActive(selectPlayer(person))}>
@@ -53,7 +53,6 @@ function ParticipantList() {
 				<label>Фамилия <input required pattern={".*\\S.*"} name="last" maxLength={80} /></label>
 				<button type="submit">Добавить участника</button>
 			</form>
-		</details>
 	</section>;
 }
 
@@ -261,7 +260,7 @@ export function Hub({
 			<ArcadeTopbar
 				action={
 					<nav className="arcade-hub-tabs" aria-label="Разделы зала">
-						{["Играть", "Рекорды"].map((x) => (
+						{["Играть", "Рекорды", "Профиль"].map((x) => (
 							<button
 								type="button"
 								key={x}
@@ -283,7 +282,6 @@ export function Hub({
 							«Высоконагруженные приложения»
 						</p>
 					</header>
-					<ParticipantList />
 					<div className="station-grid">
 						{stations.map((station) => (
 							<article
@@ -317,6 +315,7 @@ export function Hub({
 			) : (
 				<section className="archive">
 					<h1>{tab}</h1>
+					{tab === "Профиль" && <ParticipantList />}
 					{tab === "Рекорды" && <section aria-label="Личные рекорды"><h2>Лучшие очки за одну партию</h2><p>{readPlayer()?.first} {readPlayer()?.last}</p>
 						{(Object.keys(gameBriefs) as ArcadeGame[]).map(game => {
 							const score = bestScore(game);

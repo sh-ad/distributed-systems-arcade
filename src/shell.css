@@ -671,3 +671,9 @@ button:disabled {
 	outline: 3px solid var(--arcade-warning);
 	outline-offset: 3px;
 }
+
+.roster-page { max-width: 42rem; margin: 0 auto; }
+.roster-page ul { list-style: none; padding: 0; display: grid; gap: .5rem; }
+.roster-page form { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin-top: 2rem; }
+.roster-page label { display: grid; gap: .35rem; min-width: 0; }
+.roster-page input { max-width: 100%; padding: .6rem; font: inherit; }
