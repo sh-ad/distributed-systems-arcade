@@ -12,7 +12,11 @@ try {
 		const page = await browser.newPage({
 			viewport: { width, height: width === 390 ? 844 : 720 },
 		});
-		await skipGameIntros(page);
+		await skipGameIntros(page, false);
+		await page.goto(base.href);
+		await page.getByLabel("Имя", {exact: true}).fill("Ирина");
+		await page.getByLabel("Фамилия").fill("Ли");
+		await page.getByRole("button", {name: "Продолжить", exact: true}).click();
 		const errors = [];
 		page.on("pageerror", (e) => errors.push(e.message));
 		const action = (id) => page.getByTestId(id);
@@ -49,6 +53,7 @@ try {
 			assert.equal(await action("result").getAttribute("data-success"), "true");
 			const receipt = page.getByRole("region", {name: "Итоги партии"});
 			await page.waitForFunction(() => /^[0-9A-V]{6}$/.test(document.querySelector(".score-receipt code")?.textContent ?? ""));
+			assert.match(await receipt.innerText(), /Игрок Ирина Ли/);
 			assert.match(await receipt.innerText(), /Очки за партию 1000/);
 			await page.getByText("Разобрать решения", { exact: false }).click();
 			assert.equal(await page.locator(".eo-result li").count(), steps);

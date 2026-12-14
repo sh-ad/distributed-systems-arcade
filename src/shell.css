@@ -640,3 +640,9 @@ button:disabled {
 .score-receipt code { letter-spacing: .1em; }
 .score-check { display: grid; gap: .65rem; margin-block: 1rem; max-width: 28rem; }
 .score-check label { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+
+.player-entry { min-height: 100svh; display: grid; place-items: center; padding: 1rem; }
+.player-entry form { width: min(100%, 27rem); display: grid; gap: 1rem; }
+.player-entry h1, .player-entry p { margin: 0; }
+.player-entry label { display: grid; gap: .35rem; }
+.player-entry input, .player-entry button { padding: .7rem; font: inherit; }

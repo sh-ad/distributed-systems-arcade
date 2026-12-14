@@ -21,6 +21,11 @@ function route(game) {
 	else url.search = path;
 	return url.href;
 }
+async function register(page) {
+	await page.getByLabel("Имя", {exact:true}).fill("Ирина");
+	await page.getByLabel("Фамилия").fill("Ли");
+	await page.getByRole("button", {name:"Продолжить",exact:true}).click();
+}
 const browser = await chromium.launch();
 try {
 	for (const [width,height] of [[360,640],[390,844],[1280,720],[1440,900]]) {
@@ -31,6 +36,7 @@ try {
 		const help = page.getByRole("button", {name:"Как играть",exact:true});
 		const intro = page.getByTestId("game-intro");
 		await page.goto(home);
+		await register(page);
 		for (const [slug, id, name, chapter] of games) {
 			await page.getByTestId(id).click();
 			await intro.waitFor();
@@ -64,6 +70,7 @@ try {
 	const direct = await browser.newPage();
 	await direct.addInitScript(() => localStorage.setItem("dsa.guide.1.batch-blast", "done"));
 	await direct.goto(route("batch-blast"));
+	await register(direct);
 	await direct.getByTestId("game-intro").waitFor();
 	await direct.getByRole("button",{name:"В игровой зал",exact:true}).click();
 	await direct.getByTestId("batch-start-1").click();

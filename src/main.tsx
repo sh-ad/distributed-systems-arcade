@@ -1,3 +1,4 @@
+import { PlayerEntry } from "./PlayerEntry";
 import { ScoreReceipt } from "./ScoreReceipt";
 import { beginAttempt } from "./score";
 import { GameEntry } from "./ui/GameEntry";
@@ -313,4 +314,4 @@ function Arcade({
 		</GameEntry>
 	);
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<PlayerEntry><App /></PlayerEntry>);

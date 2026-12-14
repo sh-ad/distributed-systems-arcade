@@ -4,7 +4,9 @@ import { readBatchProgress } from "./batch/progress";
 import { readRelease } from "./releaseProgress";
 import { gameBriefs, type ArcadeGame } from "./ui/gameBriefs";
 
-type Attempt = { start: number; end?: number; points?: number };
+import { cleanName, readPlayer, type Player } from "./player";
+
+type Attempt = { player?: Player; start: number; end?: number; points?: number };
 const prefix = "dsa.score.1.";
 const cache = new Map<string, string>();
 function read<T>(key: string): T | undefined {
@@ -20,7 +22,7 @@ function write(key: string, value: unknown) {
 	try { localStorage.setItem(prefix + key, json); } catch { /* Session fallback. */ }
 }
 export function beginAttempt(game: ArcadeGame, time = Date.now()) {
-	write(game, { start: Math.floor(time / 1000) });
+	write(game, { player: readPlayer() ?? undefined, start: Math.floor(time / 1000) });
 }
 export function currentAttempt(game: ArcadeGame) {
 	return read<Attempt>(game);
@@ -42,7 +44,7 @@ export function finishAttempt(game: ArcadeGame, points: number, time = Date.now(
 	if (!run) return;
 	if (run.end !== undefined) return run;
 	const end = Math.max(run.start, Math.floor(time / 1000));
-	const result = { start: run.start, end, points };
+	const result = { ...run, end, points };
 	write(game, result);
 	write(game + ".best", Math.max(bestScore(game) ?? 0, points));
 	return result;
@@ -53,8 +55,8 @@ export function clearScores() {
 		write(game + ".best", null);
 	}
 }
-export async function checkCode(game: ArcadeGame, start: number, seconds: number, points: number) {
-	const data = JSON.stringify(["DSA1", game, start, seconds, points]);
+export async function checkCode(game: ArcadeGame, start: number, seconds: number, points: number, player: Player) {
+	const data = JSON.stringify(["DSA2", cleanName(player.first), cleanName(player.last), game, start, seconds, points]);
 	const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(data)));
 	const value = new DataView(hash.buffer).getUint32(0) >>> 2;
 	return value.toString(32).toUpperCase().padStart(6, "0");

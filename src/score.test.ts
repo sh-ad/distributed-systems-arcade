@@ -11,11 +11,13 @@ test("финиш фиксируется один раз, следующая по
 	expect(bestScore("index-factory")).toBe(80);
 });
 test("шесть символов зависят от игры, запуска, длительности и очков", async () => {
-	const code = await checkCode("index-factory", 10, 20, 30);
+	const player = { first: "Ирина", last: "Ли" };
+	const code = await checkCode("index-factory", 10, 20, 30, player);
 	expect(code).toMatch(/^[0-9A-V]{6}$/);
-	expect(await checkCode("index-factory", 10, 20, 30)).toBe(code);
+	expect(await checkCode("index-factory", 10, 20, 30, player)).toBe(code);
 	for (const alternative of [
-		checkCode("batch-blast", 10, 20, 30), checkCode("index-factory", 11, 20, 30),
-		checkCode("index-factory", 10, 21, 30), checkCode("index-factory", 10, 20, 31)
+        checkCode("index-factory", 10, 20, 30, {...player, last: "Ким"}),
+		checkCode("batch-blast", 10, 20, 30, player), checkCode("index-factory", 11, 20, 30, player),
+		checkCode("index-factory", 10, 21, 30, player), checkCode("index-factory", 10, 20, 31, player)
 	]) expect(await alternative).not.toBe(code);
 });

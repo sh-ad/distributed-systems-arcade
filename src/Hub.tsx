@@ -1,3 +1,4 @@
+import { readPlayer } from "./player";
 import { ScoreCheck } from "./ScoreCheck";
 import { bestScore, clearScores } from "./score";
 import { gameBriefs, type ArcadeGame } from "./ui/gameBriefs";
@@ -321,7 +322,7 @@ export function Hub({
 			) : (
 				<section className="archive">
 					<h1>{tab}</h1>
-					{tab === "Рекорды" && <section aria-label="Личные рекорды"><h2>Лучшие очки за одну партию</h2>
+					{tab === "Рекорды" && <section aria-label="Личные рекорды"><h2>Лучшие очки за одну партию</h2><p>{readPlayer()?.first} {readPlayer()?.last}</p>
 						{(Object.keys(gameBriefs) as ArcadeGame[]).map(game => {
 							const score = bestScore(game);
                             return <p key={game}>{gameBriefs[game].name} · <strong>{score ?? "Ещё нет результата"}</strong></p>;
