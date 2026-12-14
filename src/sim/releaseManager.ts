@@ -118,6 +118,7 @@ export function initialSchemas(level: Level): Record<Side, Schema> {
 }
 export type State = {
 	migration?: Migration;
+	handoff?: { prepared: string[]; offset: number; cursor: number; committed: boolean; pending: boolean };
 	level: Level;
 	seed: number;
 	turn: number;
@@ -191,14 +192,33 @@ export function initial(level: Level, seed: number): State {
 		exchanges: [],
 	};
 }
+// The previous shift has already completed part of the rollout. The archive
+// cursor can refer to the last acknowledged record or to the next unread record.
+const preparedActions: Record<Level, string[]> = {
+	1:["email-add","publish"], 2:["names-add","names-adapter"], 3:["bridge-A","bridge-B"],
+	4:["write-minor","map-archive-units"], 5:["decode-both","produce-v2"],
+	6:["mirror-writes","sync-ledgers"], 7:["shadow-run","fix-scale"],
+	8:["mirror-writes","snapshot"], 9:["roll-A","roll-B"], 10:["decode-both","mirror-writes"],
+};
+export function releaseScenario(level: Level, seed: number): State {
+	const offset = 1 + ((seed >>> 5) % 2);
+	const s = preparedActions[level].slice(0, offset).reduce(play, initial(level, seed));
+	const prepared = s.log;
+	s.log = [];
+	s.handoff = { prepared, offset, committed: Boolean(seed & 1), cursor: 100 + seed % 8900, pending: true };
+	return s;
+}
 export function releaseServers(s: State): readonly Server[] {
 	return s.level === 3 || s.level === 7 || s.level === 9 ? ["A", "B"] : ["A"];
 }
 export function releaseSignals(s: State): { label: string; value: string }[] {
-	return s.migration ? migrationSignals(s, s.migration) : [];
+	const signals = s.migration ? migrationSignals(s, s.migration) : [];
+	if (s.handoff?.pending) signals.unshift({ label: s.handoff.committed ? "Последняя подтверждённая запись" : "Первая неподтверждённая запись", value: String(s.handoff.cursor) });
+	return signals;
 }
 export function choices(s: State): string[] {
 	if (s.status !== "playing") return [];
+	if (s.handoff?.pending) return [s.handoff.cursor, s.handoff.cursor + 1].map(n => "offset-" + n);
 	if (s.migration) return migrationChoices(s, s.migration);
 	const keys: string[] = [];
 	const req = s.schema.request;
@@ -559,8 +579,21 @@ export function goals(s: State): [string, boolean][] {
 export function play(current: State, key: string): State {
 	if (!choices(current).includes(key)) return current;
 	const s = structuredClone(current);
-	s.turn++;
 	s.log.push(key);
+	if (s.handoff?.pending) {
+		const { cursor, committed } = s.handoff;
+		const expected = cursor + Number(committed);
+		const actual = Number(key.slice(7));
+		s.handoff.pending = false;
+		if (expected !== actual) {
+			s.status = "incident";
+			const wire = { cursor, actual, expected };
+			s.incident = {kind:"data", side:"request", field:"offset", wire, reason: actual < expected ? "Уже подтверждённая запись отправлена повторно." : "Пропущена неподтверждённая запись."};
+			s.exchanges = [{user:"Архив", version:1, backend:"A", serverVersion:1, request:wire, issue:s.incident}];
+		}
+		return s;
+	}
+	s.turn++;
 	if (s.migration) runMigrationTurn(s, s.migration, key);
 	else runContractTurn(s, current.schema, key);
 	s.accepted += s.exchanges.filter((x) => !x.issue).length;
@@ -594,6 +627,6 @@ function runContractTurn(
 		if (x.row) s.rows.push(x.row);
 	}
 }
-export function replay(level: Level, seed: number, actions: string[]): State {
-	return actions.reduce(play, initial(level, seed));
+export function replay(level: Level, seed: number, actions: string[], handoff = false): State {
+	return actions.reduce(play, handoff ? releaseScenario(level, seed) : initial(level, seed));
 }

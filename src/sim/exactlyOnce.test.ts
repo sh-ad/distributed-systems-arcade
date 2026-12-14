@@ -33,19 +33,28 @@ describe("Ручное решение по каждому платежу", () =>
 			});
 		}
 	}
-	it("первая пара с одной суммой различается по ID, третья доставка возвращает первый ID", () => {
-		const [a, b, c] = initExactlyOnce(1, 1).events;
-		expect(b.amount).toBe(a.amount);
-		expect(a.id).not.toBe(b.id);
-		expect(c.id).toBe(a.id);
-		expect(c.number).not.toBe(a.number);
+	it("один seed воспроизводит очередь, разные дают разные правильные решения", () => {
+		for (const level of [1,2,3,4,5,6] as const) {
+			const patterns = new Set<string>();
+			for (let i=0; i<32; i++) {
+				const seed = Math.imul(i+1, 2654435761) >>> 0;
+				const {events} = initExactlyOnce(seed, level);
+				expect(initExactlyOnce(seed,level).events).toEqual(events);
+				const seen = new Set<string>();
+				patterns.add(events.map(e => {const repeated = seen.has(e.id); seen.add(e.id); return Number(repeated);}).join(""));
+			}
+			expect(patterns.size).toBeGreaterThan(8);
+		}
 	});
-	it("после ошибочного пропуска первый повтор всё ещё может провести платёж", () => {
-		let s = initExactlyOnce(42, 1);
-		for (const action of ["skip", "credit", "credit"] as Decision[])
+	it("пропущенный первый платёж можно начислить по его повтору", () => {
+		let s = initExactlyOnce(42,1);
+		const first = s.events[0];
+		for (const event of s.events) {
+			const action = event.number > 1 && event.id === first.id ? "credit" : "skip";
 			s = nextDelivery(decide(s, action));
-		expect(s.decisions.map((d) => d.correct)).toEqual([false, true, true]);
-		expect(s.decisions.at(-1)?.balance).toBe(200);
+			if (action === "credit") break;
+		}
+		expect(s.decisions.at(-1)).toMatchObject({correct:true,balance:first.amount});
 	});
 	it("все начисления и все пропуски проигрывают на каждом раунде", () => {
 		for (const level of [1, 2, 3] as Level[])

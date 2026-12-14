@@ -92,7 +92,7 @@ describe("Batch Blast engine", () => {
 	});
 
 	it("начинает с доступной синей пары между разомкнутыми янтарными группами", () => {
-		const state = createBatchBlast(1207, 1);
+		const state = createBatchBlast(16, 1);
 
 		expect(state.chain.map((id) => state.operations[id].group)).toEqual(["blue", "amber", "blue", "blue", "amber", "amber"]);
 		expect(state.head).toBe(5);
@@ -120,7 +120,7 @@ describe("Batch Blast engine", () => {
 	});
 
 	it("попадание в синюю пару вызывает вторую волну только после схождения янтарных краёв", () => {
-		const s = createBatchBlast(1207, 1);
+		const s = createBatchBlast(16, 1);
 		queueBatchBlastAction(s, { type: "shoot", shotId: s.ingress[0], leftId: s.chain[2], rightId: s.chain[3] });
 		stepBatchBlast(s, 1);
 		expect(s.match).toMatchObject({depth: 1});
@@ -136,7 +136,7 @@ describe("Batch Blast engine", () => {
 	});
 
 	it("разрешает запасной снаряд, но промах не создаёт батч", () => {
-		const s = createBatchBlast(77, 1), [first, reserve] = s.ingress;
+		const s = createBatchBlast(16, 1), [first, reserve] = s.ingress;
 		queueBatchBlastAction(s, {type: "shoot", shotId: reserve, leftId: s.chain[0], rightId: s.chain[1]});
 		stepBatchBlast(s);
 		expect(s.chain[1]).toBe(reserve);
@@ -179,7 +179,7 @@ describe("Batch Blast engine", () => {
 });
 
 it("один выстрел и отправка за такт, ручная отправка приоритетнее выхода", () => {
-	const s = createBatchBlast(1207, 1);
+	const s = createBatchBlast(16, 1);
 	const [a, b] = s.chain;
 	const shot = s.ingress[0];
 	s.head = 13;

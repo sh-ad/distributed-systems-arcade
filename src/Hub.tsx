@@ -1,3 +1,4 @@
+import { readCheckpoint } from "./attemptSeed";
 import { ReceiptDetails } from "./ScoreReceipt";
 import { readPlayer } from "./player";
 import { ScoreCheck } from "./ScoreCheck";
@@ -71,12 +72,14 @@ export function Hub({
 		() => Boolean(profile.last && !rebuild(profile.last).finished),
 		[profile.last],
 	);
-	const nextRetry = preferredLevel(retry);
+	const retrySession = readCheckpoint<{level: import("./retry/campaign").Level;phase:string}>("retry-storm");
+	const batchSession = readCheckpoint<{level:BatchBlastLevel;finished:boolean;started:boolean}>("batch-blast");
+	const nextRetry = retrySession && retrySession.phase !== "results" ? retrySession.level : preferredLevel(retry);
 	const last = release.last;
 	const lastWon =
 		last &&
 		last.finishedAt !== null &&
-		replayRelease(last.level, last.seed, last.log).status === "won";
+		replayRelease(last.level, last.seed, last.log, last.handoff).status === "won";
 	const lastRelease =
 		last &&
 		!lastWon &&
@@ -169,7 +172,8 @@ export function Hub({
 			genre: "Цветные цепочки",
 			description: "Стреляй в цепочку посылок и собирай тройки одного цвета.",
 			id: "batch-start-1",
-			play: () => startBatch(1),
+			label: batchSession?.started && !batchSession.finished ? "Продолжить" : "Играть",
+			play: () => startBatch(batchSession?.started && !batchSession.finished ? batchSession.level : 1),
 			progress: batch.bests.length ? `Личный рекорд: ${batchBest}` : undefined,
 			extra: (
 				<details>
@@ -314,7 +318,7 @@ export function Hub({
 									Релиз {r.level} · {campaign[r.level].title}
 								</b>
 								<span>
-									Ходов {r.log.length} · цель {campaign[r.level].parTurns}
+									Ходов {replayRelease(r.level, r.seed, r.log, r.handoff).turn} · цель {campaign[r.level].parTurns}
 								</span>
 								<strong>{r.score} / 1000</strong>
 							</article>

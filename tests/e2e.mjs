@@ -71,7 +71,7 @@ try {
 		assert.equal(count, 24);
 		assert.equal(await action("result").getAttribute("data-success"), "false");
 		assert.match(await action("result").innerText(), /Недополучено — [1-9]/);
-		await page.getByRole("button", { name: "Повторить эту очередь" }).click();
+		await page.getByRole("button", { name: "Новая очередь" }).click();
 		await action("credit").waitFor();
 		await back();
 		await page.reload();

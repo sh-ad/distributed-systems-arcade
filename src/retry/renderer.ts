@@ -1,7 +1,7 @@
 import { fixedTower, type RetryStormState } from "../sim/retryStorm";
 import {
 	modules,
-	maps, type Level,
+	missionMap, type Level,
 	type Point,
 } from "./campaign";
 
@@ -35,8 +35,8 @@ function path(ctx: Ctx, points: readonly Point[]) {
 		else ctx.lineTo(p.x, p.y);
 	}
 }
-function mapLayer(c: Ctx, level: Level) {
-	const {route,routeLength,positionAt} = maps[level];
+function mapLayer(c: Ctx, level: Level, seed: number) {
+	const {route,routeLength,positionAt} = missionMap(level, seed);
 	c.fillStyle = "#172d3a";
 	c.fillRect(0, 0, 800, 352);
 	c.strokeStyle = "#213d49";
@@ -135,8 +135,8 @@ export function paintBoard(
 	const c = canvas.getContext("2d");
 	if (!c) return;
 	c.setTransform(w / 800, 0, 0, h / 352, 0, 0);
-	mapLayer(c, s.level);
-	const {pads, positionAt} = maps[s.level];
+	mapLayer(c, s.level, s.seed);
+	const {pads, positionAt} = missionMap(s.level, s.seed);
 	if (selected !== null && s.towers[selected]) {
 		const t = s.towers[selected]!,
 			p = pads[selected];

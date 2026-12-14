@@ -8,6 +8,8 @@ import {
 
 const key = "dsa.release-manager.2";
 export type Run = {
+	handoff?: boolean;
+	practice?: boolean;
 	level: Level;
 	seed: number;
 	log: string[];
@@ -48,7 +50,7 @@ function isRun(value: unknown): value is Run {
 		isReleaseLevel(r.level) &&
 		Number.isSafeInteger(r.seed) &&
 		Array.isArray(r.log) &&
-		r.log.length <= campaign[r.level].limit &&
+		r.log.length <= campaign[r.level].limit + Number(!!r.handoff) &&
 		r.log.every((action) => typeof action === "string") &&
 		isTimestamp(r.deadline) &&
 		isTimestamp(r.finishedAt) &&
@@ -89,13 +91,13 @@ function decode(raw: string | null): Progress {
 	}
 	if (isRun(data?.last)) {
 		const r = data.last;
-		if (consistent(replay(r.level, r.seed, r.log), r)) progress.last = r;
+		if (consistent(replay(r.level, r.seed, r.log, r.handoff), r)) progress.last = r;
 	}
 	for (const level of Object.keys(campaign)) {
 		const award = data?.bests?.[level];
-		if (!isRun(award) || award.level !== Number(level) || expired(award))
+		if (!isRun(award) || award.practice || award.level !== Number(level) || expired(award))
 			continue;
-		const result = replay(award.level, award.seed, award.log);
+		const result = replay(award.level, award.seed, award.log, award.handoff);
 		const score = releaseScore(result);
 		if (
 			score &&
@@ -128,7 +130,7 @@ export function saveRelease(s: State, run: Run): Progress {
 	const progress = readRelease();
 	if (!isRun(run) || !consistent(s, run)) return progress;
 	progress.last = run;
-	const score = expired(run) ? 0 : releaseScore(s);
+	const score = run.practice || expired(run) ? 0 : releaseScore(s);
 	if (score > (progress.bests[s.level]?.score ?? 0)) {
 		progress.bests[s.level] = { ...run, score };
 	}

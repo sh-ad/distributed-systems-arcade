@@ -1,3 +1,4 @@
+import { freshSeed, readCheckpoint, saveCheckpoint } from "./attemptSeed";
 import { ScoreReceipt } from "./ScoreReceipt";
 import { beginAttempt } from "./score";
 import { useGameHelpOpen } from "./ui/GameEntry";
@@ -34,11 +35,11 @@ import "./batch-blast.css";
 const firstBatchSteps = [
 	{
 		title: "Прицелься пушкой",
-		body: "На ленте два синих круга рядом. Нажми «Прицелиться». Пока выбираешь первый стык, часы стоят.",
+		body: "На ленте рядом две посылки цвета первого снаряда. Нажми «Прицелиться». Пока выбираешь первый стык, часы стоят.",
 	},
 	{
 		title: "Попади в цвет",
-		body: "Выбери плюс рядом с синей парой. Три одноцветные посылки уйдут одним батчем.",
+		body: "Выбери плюс рядом с парой цвета снаряда. Три одноцветные посылки уйдут одним батчем.",
 	},
 	{
 		title: "Проследи за стыком",
@@ -81,18 +82,7 @@ function Glyph({
 	);
 }
 export function BatchBlast(props: Props) {
-	const [attempt, setAttempt] = useState(0);
-	return (
-		<Round
-			key={[props.level, props.seed, attempt].join("-")}
-			{...props}
-			retry={() =>
-				props.openRecording
-					? props.onNext(props.level, props.seed)
-					: setAttempt((i) => i + 1)
-			}
-		/>
-	);
+	return <Round {...props} retry={() => props.onNext(props.level, freshSeed())} />;
 }
 function Round({
 	level,
@@ -108,12 +98,20 @@ function Round({
 			const recorded = replayBatchBlast(seed, level, tape.actions, tape.tick);
 			if (recorded.finished && recorded.tick === tape.tick) return recorded;
 		}
-		return createBatchBlast(seed, level);
+		const saved = readCheckpoint<ReturnType<typeof createBatchBlast>>("batch-blast");
+		const gameState = createBatchBlast(seed, level);
+		return saved?.seed === seed && saved.level === level ? saved : gameState;
 	});
 	const [, refresh] = useState(0);
 	const [paused, setPaused] = useState(false);
 	const [slow, setSlow] = useState(false);
-	const [ready, setReady] = useState(false);
+	const [ready, setReady] = useState(game.started || game.tick > 0);
+	useEffect(() => {
+		if (openRecording) return;
+		const save = () => saveCheckpoint("batch-blast", game);
+		window.addEventListener("pagehide", save);
+		return () => { save(); window.removeEventListener("pagehide", save); };
+	}, [game, openRecording]);
 	const helpOpen = useGameHelpOpen();
 	const [ammoId, setAmmoId] = useState<string | null>(null);
 	const [prefs, setPrefs] = useState(readBatchProgress);
@@ -266,7 +264,7 @@ function Round({
 		return () => cancelAnimationFrame(frame);
 	}, [game, level, ready, paused, helpOpen, slow, prefs.sound, prefs.haptics]);
 	useEffect(() => {
-		if (!game.finished) return;
+		if (!game.finished || openRecording) return;
 		const r = getBatchBlastResult(game);
 		recordBatchRound(
 			{ level, seed, medal: r.medal, score: r.score },

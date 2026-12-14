@@ -54,7 +54,7 @@ export function Review({
 					</button>
 				)}
 				<button type="button" className="eo-skip" onClick={onRetry}>
-					Повторить эту очередь
+					Новая очередь
 				</button>
 				<button type="button" className="eo-quiet" onClick={onHome}>
 					В игровой зал

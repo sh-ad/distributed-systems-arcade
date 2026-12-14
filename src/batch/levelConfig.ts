@@ -112,12 +112,22 @@ const rounds = {
 	5: { title: "Короткое окно", count: 68, colors: 3, interval: 14, head: 22, slack: 150, work: 228 },
 	6: { title: "Пиковая смена", count: 76, colors: 3, interval: 13, head: 20, slack: 135, work: 248 },
 };
+// Each stream reaches gold under the mixed scheduling policy (see batchBalance.test.ts).
+export const balancedStreams = {
+	1: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 29, 30, 31, 32, 33, 34, 35],
+	2: [5, 6, 7, 8, 10, 14, 18, 25, 32, 36, 39, 43, 46, 48, 52, 54, 58, 63, 64, 67, 68, 72, 78, 80, 84, 89, 93, 94, 96, 98, 99, 101],
+	3: [1, 2, 3, 5, 13, 16, 17, 20, 21, 22, 23, 26, 40, 42, 43, 45, 47, 49, 54, 59, 60, 62, 65, 66, 68, 71, 82, 83, 84, 87, 93, 94],
+	4: [2, 4, 7, 9, 13, 16, 17, 19, 23, 26, 32, 33, 38, 41, 43, 46, 47, 49, 52, 53, 54, 55, 56, 57, 62, 65, 66, 67, 80, 83, 85, 87],
+	5: [7, 8, 12, 15, 17, 19, 21, 22, 23, 30, 34, 35, 36, 38, 39, 41, 42, 44, 51, 57, 61, 63, 64, 65, 67, 77, 79, 80, 83, 85, 86, 87],
+	6: [2, 19, 21, 22, 23, 33, 38, 41, 58, 67, 68, 72, 79, 87, 111, 123, 141, 149, 168, 172, 184, 205, 212, 220, 222, 227, 235, 250, 256, 268, 279, 280],
+} as const;
 export function createBatchLevelConfig(
 	level: BatchBlastLevel,
 	seed = 1207,
 ): BatchBlastConfig {
 	const round = rounds[level];
-	const random = seeded(seed ^ (level * 7919));
+	const stream = balancedStreams[level][(seed >>> 0) % balancedStreams[level].length];
+	const random = seeded(Math.imul(stream + level * 7919, 2654435761));
 	const arrivals: OperationSpec[] = [];
 	const add = (
 		group: BatchGroup,
@@ -134,16 +144,33 @@ export function createBatchLevelConfig(
 			: level === 2
 				? ["pink", "blue", "amber", "pink", "pink", "blue"]
 				: ["pink", "amber", "blue", "pink", "pink", "amber", "amber"];
-	for (const group of start) add(group, 0, round.slack, "belt");
-	add(level === 1 ? "blue" : "pink", 0, round.slack, "cannon");
-	add("amber", 0, round.slack, "cannon");
+	const palette = GROUPS.slice(0, round.colors);
+	for (let i = palette.length - 1; i > 0; i--) {
+		const j = Math.floor(random() * (i + 1));
+		[palette[i], palette[j]] = [palette[j], palette[i]];
+	}
+	const paint = (group: BatchGroup) => palette[GROUPS.indexOf(group)];
+	const pair = level === 1 ? 2 : 3;
+	const openingPair = start.slice(pair, pair + 2);
+	const others = start.filter((_, i) => i < pair || i >= pair + 2);
+	const gap = level === 1 ? 1 + Math.floor(random()*3) : Math.floor(random() * (others.length + 1));
+	if (level === 1) {
+		others.fill("amber");
+		others[gap === 1 ? others.length - 1 : 0] = openingPair[0];
+	}
+	others.splice(gap, 0, ...openingPair);
+	if (random() < 0.5) others.reverse();
+	for (const group of others) add(paint(group), 0, round.slack, "belt");
+	add(paint(openingPair[0]), 0, round.slack, "cannon");
+	add(paint("amber"), 0, round.slack, "cannon");
+	const urgentOffset = Math.floor(random() * 7);
 	let tick = 15;
 	let number = 0;
 	while (arrivals.length < round.count) {
 		const progress = arrivals.length / round.count;
 		const color = GROUPS[Math.floor(random() * round.colors)];
 		const source = number % 2 === 0 ? "belt" : "cannon";
-		const urgent = level > 1 && (level <= 3 ? number % 7 === 4 : number % (9 - level) === 1);
+		const urgent = level > 1 && (level <= 3 ? (number + urgentOffset) % 7 === 4 : (number + urgentOffset) % (9 - level) === 1);
 		add(color, tick, urgent ? 85 - Math.max(0, level - 3) * 5 : round.slack, source);
 		tick += Math.round(round.interval * (1 - 0.32 * progress));
 		number++;

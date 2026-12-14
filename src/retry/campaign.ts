@@ -151,6 +151,18 @@ export const maps = {
 	5: shiftedMap([95,260,170,75,270,180,85,170],[185,224,124,170,220,135]),
 	6: shiftedMap([185,72,265,120,282,75,255,130],[135,187,202,192,185,172]),
 };
+// Variants keep the route budget and pair a different firing angle with each slot.
+const mapVariants = Object.fromEntries(retryLevels.map(level => {
+	const base = maps[level];
+	return [level, [base, ...[-1, 1].map(direction => {
+		const path = base.route.map((p,i) => ({x:p.x, y:p.y + direction * (i % 4 < 2 ? 14 : -14)}));
+		const slots = base.pads.map((p,i) => ({x:p.x + direction * (i % 2 ? 12 : -12), y:p.y}));
+		[slots[0], slots[4]] = [slots[4], slots[0]];
+		if (direction > 0) [slots[1], slots[5]] = [slots[5], slots[1]];
+		return createMap(path, slots);
+	})]];
+})) as Record<Level, (typeof maps[1])[]>;
+export const missionMap = (level: Level, seed: number) => mapVariants[level][(seed >>> 12) % 3];
 export const inReach = (a: Point, b: Point, r: number) =>
 	(a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= r * r;
 
@@ -182,7 +194,11 @@ const calendar = {
 	1:["open","open"], 2:["sale","push"], 3:["billing","audit","billing"],
 	4:["deploy","recovery","push"], 5:["billing","deploy","audit"], 6:["sale","push","audit","recovery"],
 } as const;
-export function waveEvent(level: Level, wave: number) { return events[calendar[level][wave]]; }
+export function waveEvent(level: Level, wave: number, seed: number) {
+	const sequence = calendar[level];
+	const event = sequence[(wave + (seed >>> 16)) % sequence.length];
+	if (level === 1 && wave > 0 && (seed & 0x2000)) return events.deploy;
+	return events[event]; }
 
 export type Arrival = {
 	tick: number;
@@ -198,7 +214,7 @@ export function forecast(level: Level, wave: number, seed: number): Arrival[] {
 		rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
 		return rng / 4294967296;
 	};
-	const event = waveEvent(level, wave);
+	const event = waveEvent(level, wave, seed);
 	const count = 6 + level * 2 + wave * 2;
 	return Array.from({ length: count }, (_, i) => {
 		const burst =

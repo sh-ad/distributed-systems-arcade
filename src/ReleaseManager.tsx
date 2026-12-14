@@ -1,3 +1,4 @@
+import { nextScenarioSeed } from "./attemptSeed";
 import { ScoreReceipt } from "./ScoreReceipt";
 import { beginAttempt, currentAttempt } from "./score";
 import { ArcadeTopbar } from "./ui/ArcadeTopbar";
@@ -7,7 +8,7 @@ import {
 	campaign,
 	choices,
 	goals,
-	initial,
+	releaseScenario,
 	labels,
 	play,
 	replay,
@@ -22,6 +23,7 @@ import {
 } from "./sim/releaseManager";
 import { campaignScore, readRelease, releaseScore, saveRelease, type Run } from "./releaseProgress";
 import "./release-manager.css";
+const actionLabel = (key: string) => key.startsWith("offset-") ? "Начать с записи " + key.slice(7) : labels[key];
 const names = {
 	forward: "Прямая совместимость",
 	backward: "Обратная совместимость",
@@ -200,13 +202,14 @@ export function ReleaseManager({
 	resume?: boolean;
 }) {
 	const [progress, setProgress] = useState(readRelease);
+	const [practice, setPractice] = useState(Boolean(resume && progress.last?.seed === seed && progress.last?.practice));
 	const [firstRelease] = useState(() => !progress.bests[1]);
 	const [attempt, setAttempt] = useState(() => {
 		const last = progress.last;
 		if (resume && last?.level === level && last.seed === seed) {
-			return { state: replay(level, seed, last.log), deadline: last.deadline, finishedAt: last.finishedAt };
+			return { state: replay(level, seed, last.log, last.handoff), deadline: last.deadline, finishedAt: last.finishedAt };
 		}
-		return { state: initial(level, seed), deadline: null as number | null, finishedAt: null as number | null };
+		return { state: releaseScenario(level, seed), deadline: null as number | null, finishedAt: null as number | null };
 	});
 	const { state: s, deadline, finishedAt } = attempt;
 	useState(() => {
@@ -234,9 +237,9 @@ export function ReleaseManager({
 	const points = campaignScore(progress);
 
 	useEffect(() => {
-		const run: Run = { level, seed, log: s.log, deadline, finishedAt };
+		const run: Run = { level, seed, handoff: !!s.handoff, practice, log: s.log, deadline, finishedAt };
 		setProgress(saveRelease(s, run));
-	}, [s, level, seed, deadline, finishedAt]);
+	}, [s, level, seed, deadline, finishedAt, practice]);
 
 	useEffect(() => {
 		if (deadline === null || finishedAt !== null) return;
@@ -289,13 +292,11 @@ export function ReleaseManager({
 	function branch(n: number) {
 		const time = Date.now();
 		if (ready || status === "won" || timedOut || !beforeDeadline(time)) return;
-		if (status !== "playing") beginAttempt("release-manager", time);
-		show(replay(level, seed, s.log.slice(0, n)), time);
+		setPractice(true);
+		show(replay(level, seed, s.log.slice(0, n), !!s.handoff), time);
 	}
 	function restart() {
-		tab("request");
-		beginAttempt("release-manager");
-		show(initial(level, seed), Date.now(), null);
+		onNext(level, nextScenarioSeed("release-manager", level));
 	}
 	function begin() {
 		if (!ready || c.timeLimitSeconds === null) return;
@@ -334,6 +335,7 @@ export function ReleaseManager({
 							<code>Такт {String(s.turn).padStart(2, "0")}</code>
 						</header>
 						<Flow s={s} x={packet} />
+						{s.handoff && <p>Предыдущая смена: {s.handoff.prepared.map(actionLabel).join(" → ")}.</p>}
 						{signals.length > 0 && (
 							<dl className="rm-signals" aria-label="Состояние релиза">
 								{signals.map((signal) => (
@@ -386,7 +388,7 @@ export function ReleaseManager({
 							game="release-manager"
 							steps={firstReleaseSteps}
 							step={firstReleaseStep(s)}
-							eligible={level === 1 && firstRelease && (s.status === "playing" || s.status === "won")}
+							eligible={!s.handoff?.pending && level === 1 && firstRelease && (s.status === "playing" || s.status === "won")}
 						/>
 						{ready ? (
 							<div className="rm-brief">
@@ -402,8 +404,8 @@ export function ReleaseManager({
 						) : status === "playing" ? (
 							<>
 								<p className="rm-hint" data-opening={s.turn === 0}>
-									{s.turn
-										? labels[s.log.at(-1)!] +
+									{s.handoff?.pending ? "Предыдущая смена начала релиз. Сверь контрольную точку и выбери первую запись для доставки без пропусков и дублей." : s.log.length
+										? actionLabel(s.log.at(-1)!) +
 											". Успешных обменов за такт — " +
 											s.exchanges.length +
 											"."
@@ -417,7 +419,7 @@ export function ReleaseManager({
 											data-action={id}
 											onClick={() => act(id)}
 										>
-											<span>{labels[id]}</span>
+											<span>{actionLabel(id)}</span>
 											{id === "wait" && <i aria-hidden="true">◷</i>}
 										</button>
 									))}
@@ -454,7 +456,7 @@ export function ReleaseManager({
 											{broken.backend} v{broken.serverVersion}
 										</p>
 										<p>
-											Ход «{labels[s.log.at(-1)!]}». {broken.issue.reason}
+											Ход «{actionLabel(s.log.at(-1)!)}». {broken.issue.reason}
 										</p>
 										<code>
 											{broken.issue.side} · {broken.issue.field}
@@ -474,7 +476,7 @@ export function ReleaseManager({
 										хранилище — {s.rows.length}.
 									</p>
 								)}
-								<ScoreReceipt game="release-manager" round={level} points={timedOut ? 0 : releaseScore(s)} time={finishedAt ?? deadline ?? undefined} />
+								{practice ? <p>Разбор партии · вне зачёта</p> : <ScoreReceipt game="release-manager" round={level} points={timedOut ? 0 : releaseScore(s)} time={finishedAt ?? deadline ?? undefined} />}
                                 {status === "won" && (
 									<div className="rm-score">
 										<strong data-testid="rm-score">{releaseScore(s)} / 1000</strong>
@@ -492,7 +494,7 @@ export function ReleaseManager({
 									</details>
 								)}
 								{status === "won" && (
-									<button type="button" className="rm-primary" onClick={() => nextLevel ? onNext(nextLevel, seed) : onHome()}>
+									<button type="button" className="rm-primary" onClick={() => nextLevel ? onNext(nextLevel, nextScenarioSeed("release-manager", nextLevel)) : onHome()}>
 										{nextLevel ? "Следующий релиз →" : "В игровой зал →"}
 									</button>
 								)}
@@ -501,10 +503,10 @@ export function ReleaseManager({
 						<div className="rm-tools arcade-action-rail">
 							<button
 								type="button"
-								disabled={!s.turn || timedOut || status === "won"}
-								onClick={() => branch(s.turn - 1)}
+								disabled={!s.log.length || timedOut || status === "won"}
+								onClick={() => branch(s.log.length - 1)}
 							>
-								↶ Отменить ход
+								↶ Отменить ход (вне зачёта)
 							</button>
 							{status !== "playing" && (
 								<button type="button" onClick={restart}>
@@ -550,9 +552,9 @@ export function ReleaseManager({
 						<ol>
 							{s.log.map((k, i) => (
 								<li key={i}>
-									{labels[k]}{" "}
+									{actionLabel(k)}{" "}
 									<button type="button" disabled={timedOut || status === "won"} onClick={() => branch(i)}>
-										Вернуться перед ходом
+										Разобрать с этого хода
 									</button>
 								</li>
 							))}

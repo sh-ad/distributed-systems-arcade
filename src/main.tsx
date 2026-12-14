@@ -1,10 +1,11 @@
+import { freshSeed, launchSeed, readCheckpoint, nextScenarioSeed } from "./attemptSeed";
 import { PlayerEntry } from "./PlayerEntry";
 import { ScoreReceipt } from "./ScoreReceipt";
-import { beginAttempt } from "./score";
 import { GameEntry } from "./ui/GameEntry";
 import { ArcadeTopbar } from "./ui/ArcadeTopbar";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { readRelease } from "./releaseProgress";
 import { Review } from "./Review";
 import { GameBoard } from "./GameBoard";
 import { ReleaseManager } from "./ReleaseManager";
@@ -41,7 +42,13 @@ function setRoute(query: string) {
 	history.replaceState(null, "", url.href);
 }
 const initialLevel = Number(params.get("level"));
-const scenario = Number(params.get("seed") ?? 1207) >>> 0;
+const gameName = params.get("game") ?? "";
+const lastTape = gameName === "exactly-once" ? readProfile().last : undefined;
+const lastRelease = gameName === "release-manager" && params.has("resume") ? readRelease().last : undefined;
+const requestedSeed = Number(params.get("seed"));
+const scenario = lastTape && !rebuild(lastTape).finished && lastTape.level === initialLevel && lastTape.seed === requestedSeed && lastTape.mode === (params.get("mode") === "challenge" ? "испытание" : "практика")
+	? lastTape.seed : lastRelease && lastRelease.level === initialLevel && lastRelease.seed === requestedSeed
+	? lastRelease.seed : params.get("replay") === "last" ? requestedSeed >>> 0 : gameName === "exactly-once" || gameName === "release-manager" ? nextScenarioSeed(gameName, initialLevel) : launchSeed(gameName, initialLevel, params.get("attempt"));
 const direct = [1, 2, 3, 4, 5, 6].includes(initialLevel);
 const directExactly = roundLevels.includes(initialLevel as Level);
 const initial = () =>
@@ -66,18 +73,23 @@ async function beep(high: boolean) {
 		/* sound is optional */
 	}
 }
-function navigateBatch(level?: BatchBlastLevel, seed = scenario, recording = false) {
-	setRoute(
-		level
-			? "game=batch-blast&level=" + level + "&seed=" + seed + (recording ? "&replay=last" : "")
-			: "",
-	);
+function navigateBatch(level?: BatchBlastLevel, seed?: number, recording = false) {
+	const active = readCheckpoint<{level:number; finished:boolean}>("batch-blast");
+	const launch = readCheckpoint<{ticket:string | null}>("launch.batch-blast");
+	const ticket = seed ?? (active?.level === level && !active?.finished ? launch?.ticket : freshSeed());
+	const query = new URLSearchParams({game:"batch-blast",level:String(level ?? 1)});
+	if (recording) { query.set("replay","last"); query.set("seed",String(seed)); }
+	else if (ticket != null) query.set("attempt",String(ticket));
+	setRoute(level ? query.toString() : "");
 	location.reload();
 }
 function navigateRetry(level?: RetryLevel, seed?: number) {
 	const query = new URLSearchParams({game:"retry-storm"});
 	if (level) query.set("level",String(level));
-	if (seed !== undefined) query.set("seed",String(seed));
+	const active = readCheckpoint<{level:number; phase:string}>("retry-storm");
+	const launch = readCheckpoint<{ticket:string | null}>("launch.retry-storm");
+	const ticket = seed ?? (active?.level === level && active?.phase !== "results" ? launch?.ticket : freshSeed());
+	if (ticket != null) query.set("attempt",String(ticket));
 	setRoute(query.toString()); location.reload();
 }
 function returnToHub() {
@@ -89,7 +101,7 @@ function App() {
 	switch (game) {
 		case "retry-storm":
 			return <GameEntry game={game} onHome={returnToHub}>
-				<RetryStorm level={direct ? initialLevel as RetryLevel : undefined} seed={params.has("seed") ? scenario : undefined}
+				<RetryStorm level={direct ? initialLevel as RetryLevel : undefined} seed={scenario}
 					onHome={returnToHub} onLevel={navigateRetry} sound={() => beep(true)} />
 			</GameEntry>;
 		case "index-factory":
@@ -120,7 +132,7 @@ function LobbyRouter() {
 			? {
 					level: isReleaseLevel(initialLevel) ? initialLevel : 1,
 					seed: scenario,
-					resume: params.has("resume"),
+					resume: lastRelease?.level === initialLevel && lastRelease.seed === scenario,
 				}
 			: "initial",
 	);
@@ -132,7 +144,7 @@ function LobbyRouter() {
 		}
 		if (entry !== "initial") window.scrollTo(0, 0);
 	}, [entry]);
-	const startRelease: StartRelease = (level, seed = scenario, resume = false) =>
+	const startRelease: StartRelease = (level, seed = nextScenarioSeed("release-manager", level), resume = false) =>
 		setEntry({ level, seed, resume });
 	if (typeof entry === "object") {
 		const onHome = () => {
@@ -178,6 +190,13 @@ function Arcade({
 			return rebuild(last);
 		return initial();
 	});
+	useEffect(() => {
+		if (page === "play" && !game.decisions.length) {
+			const profile = readProfile();
+			storeProfile({...profile, last:tapeOf(game, mode)});
+		}
+		if (page === "play") setRoute("game=exactly-once&level=" + game.level + "&seed=" + game.seed + (mode === "испытание" ? "&mode=challenge" : ""));
+	}, [game.level, game.seed, page, mode]);
 	const [archived, setArchived] = useState<Tape | null>(null);
 	const home = () => {
 		setPage("hub");
@@ -199,9 +218,9 @@ function Arcade({
 	};
 	const start = (
 		level: Level,
-		seed = crypto.getRandomValues(new Uint32Array(1))[0],
+		seed = nextScenarioSeed("exactly-once", level),
 		m: Mode = "практика",
-	) => { beginAttempt("exactly-once"); open(initExactlyOnce(seed, level), m); };
+	) => open(initExactlyOnce(seed, level), m);
 	function commit(state: ExactlyOnceState, selectedMode: Mode) {
 		const tape = tapeOf(state, selectedMode);
 		const next = { ...profile, last: tape };
@@ -244,11 +263,11 @@ function Arcade({
 					location.reload();
 				}}
 				startIndex={() => {
-					setRoute("game=index-factory&seed=1207");
+					setRoute("game=index-factory");
 					location.reload();
 				}}
 				startBatch={navigateBatch}
-				challenge={() => start(6, 1207, "испытание")}
+				challenge={() => start(6, undefined, "испытание")}
 				reviewFailure={(t) => {
 					setArchived(t);
 					setPage("replay");
@@ -297,10 +316,10 @@ function Arcade({
                         receipt={page === "play" && <ScoreReceipt game="exactly-once" round={s.level} points={getResult(s).score} />}
 						game={s}
 						onHome={home}
-						onRetry={() => start(s.level, s.seed, currentMode)}
+						onRetry={() => start(s.level, undefined, currentMode)}
 						onNext={
 							s.level < roundLevels.length && currentMode === "практика"
-								? () => start((s.level + 1) as Level, s.seed)
+								? () => start((s.level + 1) as Level)
 								: undefined
 						}
 					/>

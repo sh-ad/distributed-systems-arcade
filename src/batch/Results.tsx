@@ -129,7 +129,7 @@ export function Results({
 					data-testid="bb-retry"
 					onClick={onRetry}
 				>
-					Повторить сценарий
+					Новая смена
 				</button>
 				<button
 					type="button"

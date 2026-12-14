@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { BASELINE_POLICIES, runBaseline } from "../batch/baseline";
-import { createBatchLevelConfig } from "../batch/levelConfig";
+import { createBatchLevelConfig, balancedStreams, batchLevels } from "../batch/levelConfig";
 
 const levels = [1, 2, 3] as const;
 const configs = levels.map((level) => createBatchLevelConfig(level, 1207));
 
 describe("Batch Blast scenario balance", () => {
+	it("все зачётные потоки достижимы на золото", () => {
+		for (const level of batchLevels) {
+			for (let seed=0; seed<balancedStreams[level].length; seed++) {
+				expect(runBaseline(level, seed, "mixed").medal).toBe("gold");
+			}
+		}
+	});
 	it("даёт пройти три поздние смены со сжатыми сроками", () => {
 		for (const level of [4, 5, 6] as const) {
 			const mixed = runBaseline(level, 1207, "mixed");
@@ -26,12 +33,9 @@ describe("Batch Blast scenario balance", () => {
 
 	it("даёт игроку возможность первым выстрелом запустить две волны", () => {
 		const opening = configs[0].arrivals.filter((op) => op.arrivedTick === 0);
-		expect(
-			opening.filter((op) => op.source === "belt").map((op) => op.group),
-		).toEqual(["blue", "amber", "blue", "blue", "amber", "amber"]);
-		expect(
-			opening.filter((op) => op.source === "cannon").map((op) => op.group),
-		).toEqual(["blue", "amber"]);
+		const belt = opening.filter(op => op.source === "belt").map(op => op.group);
+		const shot = opening.find(op => op.source === "cannon")!.group;
+		expect(belt.some((g,i) => g === shot && belt[i+1] === shot)).toBe(true);
 	});
 
 	it("вводит второй и третий уровни с тремя цветами и срочными посылками", () => {

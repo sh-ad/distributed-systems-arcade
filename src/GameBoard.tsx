@@ -1,3 +1,4 @@
+import { readCheckpoint, saveCheckpoint } from "./attemptSeed";
 import { beginAttempt, currentAttempt } from "./score";
 import { useGameHelpOpen } from "./ui/GameEntry";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -23,8 +24,12 @@ export function GameBoard({
 	onNext: () => void;
 }) {
 	useEffect(() => {
-        if (!game.decisions.length || !currentAttempt("exactly-once")) beginAttempt("exactly-once");
-    }, [game.decisions.length]);
+        const launch = readCheckpoint<{seed:number;level:number}>("exactly-start");
+		if (!currentAttempt("exactly-once") || launch?.seed !== game.seed || launch.level !== game.level) {
+			beginAttempt("exactly-once");
+			saveCheckpoint("exactly-start", {seed:game.seed,level:game.level});
+		}
+    }, [game.seed, game.level]);
 	const latest = game.decisions.at(-1);
 	const event = game.events[game.decisions.length - (game.feedback ? 1 : 0)];
 	const result = getResult(game);
@@ -36,12 +41,14 @@ export function GameBoard({
 	const decideRef = useRef(onDecision);
 	useLayoutEffect(() => { decideRef.current = onDecision; }, [onDecision]);
 	useLayoutEffect(() => {
-		saved.current = limit;
-		setRemaining(limit);
-	}, [event.number, limit]);
+		const timer = readCheckpoint<{seed:number; level:number; delivery:number; until:number}>("exactly-clock");
+		saved.current = timer?.seed === game.seed && timer.level === game.level && timer.delivery === event.number ? Math.max(0, timer.until - Date.now()) : limit;
+		setRemaining(saved.current);
+	}, [event.number, limit, game.seed, game.level]);
 	useLayoutEffect(() => {
 		if (game.feedback || helpOpen) return;
 		deadline.current = performance.now() + saved.current;
+		saveCheckpoint("exactly-clock", {seed:game.seed,level:game.level,delivery:event.number,until:Date.now()+saved.current});
 		const update = () => {
 			if (!deadline.current) return;
 			const left = Math.max(0, deadline.current - performance.now());
@@ -57,7 +64,7 @@ export function GameBoard({
 			saved.current = Math.max(0, deadline.current - performance.now());
 			deadline.current = 0;
 		};
-	}, [event.number, game.feedback, helpOpen]);
+	}, [event.number, game.feedback, helpOpen, game.seed, game.level]);
 	const answer = useRef<HTMLButtonElement>(null);
 	const proceed = useRef<HTMLButtonElement>(null);
 	const shouldFocus = useRef(false);
@@ -90,28 +97,15 @@ export function GameBoard({
 		window.addEventListener("keydown", handle);
 		return () => window.removeEventListener("keydown", handle);
 	}, [game.feedback, onDecision]);
-	const first = game.events[0],
-		second = game.events[1];
-	const firstPaid = game.decisions[0]?.action === "credit";
-	const steps = [
-		{
-			title: "Запомни первый ID",
-			body: `Перед тобой ${first.id}. Начисли ${first.amount} ₽: раньше этот платёж не поступал.`,
-		},
-		{
-			title: "Сравни ID двух платежей",
-			body: `Сумма снова ${second.amount} ₽, но ID теперь ${second.id}. Это отдельный платёж, его нужно начислить.`,
-		},
-		firstPaid
-			? {
-					title: "Узнай знакомый ID",
-					body: `${first.id} был на первой квитанции. Деньги уже начислены — выбери «Пропустить повтор».`,
-				}
-			: {
-					title: "Вспомни своё решение",
-					body: `Первую доставку ${first.id} ты пропустил. Деньги ещё можно начислить по этой квитанции.`,
-				},
-	];
+	const steps = game.events.slice(0, 3).map((payment, index) => {
+		const seen = game.events.slice(0,index).some(previous => previous.id === payment.id);
+		const paid = game.decisions.slice(0,index).some(previous => previous.id === payment.id && previous.action === "credit");
+		return {
+			title: index === 0 ? "Запомни первый ID" : seen ? "Проверь прежнее начисление" : "Сравни ID платежей",
+			body: paid ? `По ${payment.id} деньги уже начислены. Пропусти повтор.` :
+				`${payment.id}: ${payment.amount} ₽. ${seen ? "Предыдущее начисление пропущено." : "Этого ID ещё не было."} Платёж можно начислить.`,
+		};
+	});
 	function choose(action: Decision, keyboard: boolean) {
 		shouldFocus.current = keyboard;
 		if (!deadline.current) return;

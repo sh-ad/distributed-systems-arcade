@@ -1,3 +1,4 @@
+import { freshSeed, readCheckpoint, saveCheckpoint } from "./attemptSeed";
 import { ScoreReceipt } from "./ScoreReceipt";
 import { beginAttempt } from "./score";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -35,11 +36,21 @@ export function RetryStorm({
 	onLevel,
 	sound,
 }: Props) {
-	useState(() => { beginAttempt("retry-storm"); });
 	const [profile, setProfile] = useState(readProgress);
-	const [s, set] = useState(() =>
-		createRetryStormState(seed, level ?? preferredLevel(profile)),
-	);
+	const [s, set] = useState(() => {
+		const saved = readCheckpoint<ReturnType<typeof createRetryStormState>>("retry-storm");
+		const mission = level ?? preferredLevel(profile);
+		if (saved?.seed === seed && saved.level === mission) return saved;
+		beginAttempt("retry-storm");
+		return createRetryStormState(seed, mission);
+	});
+	const latest = useRef(s);
+	latest.current = s;
+	useEffect(() => {
+		const save = () => saveCheckpoint("retry-storm", latest.current);
+		window.addEventListener("pagehide", save);
+		return () => { save(); window.removeEventListener("pagehide", save); };
+	}, []);
 	const [kind, select] = useState<Kind>("dedup"),
 		[slot, focus] = useState<number | null>(null);
 	const [paused, pause] = useState(false),
@@ -110,15 +121,7 @@ export function RetryStorm({
 		act({ type: "build", slot: i, kind });
 	}
 	function restart() {
-		beginAttempt("retry-storm");
-		set(createRetryStormState(s.seed, s.level));
-		select("dedup");
-		focus(null);
-		scrub(null);
-		playReplay(false);
-		pause(false);
-		note("");
-		setForecastOpen(false);
+		onLevel(s.level, freshSeed());
 	}
 	const picked = slot === null ? null : shown.towers[slot];
 	const step =
@@ -195,7 +198,7 @@ export function RetryStorm({
 					<header className="rs-head">
 						<div>
 							<h1>{mission.title}</h1>
-                            <p><strong>{waveEvent(s.level, shown.waveIndex).title}.</strong> {waveEvent(s.level, shown.waveIndex).detail}</p>
+                            <p><strong>{waveEvent(s.level, shown.waveIndex, s.seed).title}.</strong> {waveEvent(s.level, shown.waveIndex, s.seed).detail}</p>
 							<p>
 								Удержи шлюз и ответь {Math.round(mission.goal * 100)}% клиентов.
 							</p>

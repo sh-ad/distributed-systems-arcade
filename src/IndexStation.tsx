@@ -13,7 +13,7 @@ export function IndexStation({ seed, home }: { seed: number; home: () => void })
 		let lastStart: number | undefined;
 		function rendered() {
 			const slot = iframe.contentDocument?.querySelector<HTMLElement>("[data-annual-score]") ?? null;
-			if (slot && lastStart !== Number(slot.dataset.start)) {
+			if (slot && slot.dataset.practice !== "true" && lastStart !== Number(slot.dataset.start)) {
 				lastStart = Number(slot.dataset.start);
 				beginAttempt("index-factory", lastStart);
 			}
@@ -25,6 +25,6 @@ export function IndexStation({ seed, home }: { seed: number; home: () => void })
 	return <main className="index-station">
 		<ArcadeTopbar title="Index Factory" onHome={home} />
 		<iframe ref={frame} title="Index Factory" srcDoc={html.replace('const fixedSeed = Number(address.get("seed") ?? 1207) >>> 0;', "const fixedSeed = " + seed + ";")} style={{ border: 0, flex: 1, width: "100%", minHeight: 0 }} />
-		{target && createPortal(<ScoreReceipt game="index-factory" points={Number(target.dataset.annualScore)} time={Number(target.dataset.end)} />, target)}
+		{target && createPortal(target.dataset.practice === "true" ? <p>Тренировка · вне зачёта</p> : <ScoreReceipt game="index-factory" points={Number(target.dataset.annualScore)} time={Number(target.dataset.end)} />, target)}
 	</main>;
 }

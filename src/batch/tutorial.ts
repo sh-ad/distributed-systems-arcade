@@ -27,7 +27,7 @@ export function tip(
 		return reason === "overflow" ? "Буфер заполнен. Прибывшая посылка потеряна." : "Кольцо погасло. Клиент перестал ждать.";
 	}
 	if (s.level === 1 && !s.batches.length && !s.started && !aiming)
-		return "Добавь синий шар к паре в середине ленты. Тройка отправится сама.";
+		return "Добавь шар к паре того же цвета на ленте. Тройка отправится сама.";
 	if (aiming) return "Выбери стык у своего цвета или смени снаряд.";
 	if (s.processor) {
 		const b = s.processor.batch;

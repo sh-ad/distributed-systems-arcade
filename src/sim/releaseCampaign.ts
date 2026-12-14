@@ -262,13 +262,13 @@ export function migrationChoices(s: State, m: Migration) {
 					return m.snapshot.length > 0 && !m.compareRevisions;
 				case "copy-balances":
 				case "sync-ledgers":
-					return m.dualWrite && !s.log.includes(action);
+					return m.dualWrite && ![...(s.handoff?.prepared ?? []), ...s.log].includes(action);
 				case "canary":
 					return m.shadow && m.traffic === 0;
 				case "audit-ledgers":
 					return !m.audited;
 				default:
-					return !s.log.includes(action);
+					return ![...(s.handoff?.prepared ?? []), ...s.log].includes(action);
 			}
 		}),
 		"wait",
@@ -640,7 +640,7 @@ export function migrationGoals(s: State, m: Migration): Goal[] {
 			return [
 				[
 					"Архив пересчитан в копейки",
-					s.log.includes("copy-balances") &&
+					[...(s.handoff?.prepared ?? []), ...s.log].includes("copy-balances") &&
 						parity &&
 						m.archive.every((row) => row.minor === archiveInMinor(row)),
 				],
@@ -661,7 +661,7 @@ export function migrationGoals(s: State, m: Migration): Goal[] {
 			return [
 				[
 					"Все балансы скопированы и совпадают",
-					s.log.includes("sync-ledgers") && parity,
+					[...(s.handoff?.prepared ?? []), ...s.log].includes("sync-ledgers") && parity,
 				],
 				[
 					"Новая запись и чтение работают отдельно от старого регистра",

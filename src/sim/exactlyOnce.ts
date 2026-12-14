@@ -29,50 +29,28 @@ export type ExactlyOnceState = {
 	finished: boolean;
 };
 
-const schedules = {
-	1: [
-		[0, 1, 0, 2, 1, 3, 2, 3],
-		[0, 1, 0, 2, 3, 1, 3, 2],
-	],
-	2: [
-		[0, 1, 2, 3, 0, 4, 1, 5, 2, 6, 3, 4, 6, 5],
-		[0, 1, 2, 3, 1, 4, 0, 5, 3, 6, 2, 4, 5, 6],
-	],
-	3: [
-		[
-			0, 1, 2, 3, 4, 5, 6, 0, 7, 8, 2, 9, 4, 10, 1, 11, 3, 5, 7, 11, 6, 8, 10,
-			9,
-		],
-		[
-			0, 1, 2, 3, 4, 5, 6, 7, 2, 8, 0, 9, 5, 10, 3, 11, 1, 6, 8, 4, 9, 7, 11,
-			10,
-		],
-	],
-};
-
 export function initExactlyOnce(seed: number, level: Level): ExactlyOnceState {
 	let random = (seed ^ Math.imul(level, 0x9e3779b9)) >>> 0;
 	const draw = (limit: number) => {
 		random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
 		return Math.floor((random / 2 ** 32) * limit);
 	};
-	let schedule: number[];
-	if (level === 1 || level === 2 || level === 3) {
-		schedule = schedules[level][draw(2)];
-	} else {
-		const ids = Array.from({ length: 12 + (level - 3) * 2 }, (_, i) => i);
-		const repeats = [...ids];
-		for (let i = repeats.length - 1; i > 0; i--) {
-			const j = draw(i + 1);
-			[repeats[i], repeats[j]] = [repeats[j], repeats[i]];
-		}
-		schedule = [];
-		for (const id of ids) {
-			schedule.push(id);
-			if (id > 1 && id % 3 === 0) schedule.push(draw(id));
-		}
-		schedule.push(...repeats);
+	const count = [4, 7, 12, 14, 16, 18][level - 1];
+	const schedule = [0];
+	const remaining: number[] = Array.from({length: count}, (_, id) => id === 0 ? 1 : 2);
+
+	for (let i = 0; i < Math.max(0, level - 3) + (level > 3 ? 3 : 0); i++) remaining[draw(count)]++;
+	const lateRepeat = level > 1 ? draw(Math.min(count, 3)) : null;
+	if (lateRepeat !== null) remaining[lateRepeat]--;
+	let introduced = 1;
+	while (remaining.some(n => n > 0)) {
+		const repeats = remaining.flatMap((n, id) => n && id < introduced ? [id] : []);
+		const next = introduced < count && (!repeats.length || draw(100) < 58)
+			? introduced++ : repeats.length ? repeats[draw(repeats.length)] : remaining.findIndex(n => n > 0);
+		schedule.push(next);
+		remaining[next]--;
 	}
+	if (lateRepeat !== null) schedule.push(lateRepeat);
 	const numbers = Array.from({ length: 90 }, (_, i) => 10 + i);
 	const payments = Array.from(
 		{ length: Math.max(...schedule) + 1 },

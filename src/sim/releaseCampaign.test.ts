@@ -7,6 +7,7 @@ import {
 	initial,
 	isReleaseLevel,
 	play,
+	releaseScenario,
 	releaseLevels,
 	releaseServers,
 	releaseSignals,
@@ -56,6 +57,17 @@ describe("Кампания Release Manager", () => {
 			});
 		}
 	}
+	it("разные исходные состояния можно принять за норму, чужой журнал не завершает релиз", () => {
+		for (const level of releaseLevels) for (const seed of [100,101,132,133]) {
+			const s = releaseScenario(level,seed);
+			const handoff = s.handoff!;
+			const offset = handoff.cursor + Number(handoff.committed);
+			const path = ["offset-" + offset, ...routes[level].slice(handoff.offset)];
+			expect(replay(level,seed,path,true)).toMatchObject({status:"won",turn:campaign[level].parTurns});
+			expect(replay(level,seed+2,path,true).status).not.toBe("won");
+			expect(play(s,"offset-" + (handoff.cursor + Number(!handoff.committed))).incident?.field).toBe("offset");
+		}
+	});
 	const faults: [Level, string[], string][] = [
 		[4, ["write-minor", "copy-balances"], "minor"],
 		[5, ["retire-v1"], "rub"],

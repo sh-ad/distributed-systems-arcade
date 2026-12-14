@@ -30,7 +30,7 @@ try {
       await game.locator(".annual h1").waitFor();
       assert.equal(await game.locator(".report-columns > div:first-child details").count(), 12);
       assert.ok(await game.locator("html").evaluate(el => el.scrollWidth <= el.clientWidth));
-      await game.getByRole("button", {name: "Повторить этот год"}).click();
+      await game.getByRole("button", {name: "Новая партия"}).click();
       await game.locator(".lesson").waitFor();
       await page.getByRole("button", { name: /Игровой зал/ }).click();
       await page.getByTestId("network-start").waitFor();
