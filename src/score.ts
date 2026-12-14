@@ -6,7 +6,7 @@ import { gameBriefs, type ArcadeGame } from "./ui/gameBriefs";
 
 import { cleanName, readPlayer, type Player } from "./player";
 
-export type Attempt = { player?: Player; round?: number; start: number; end?: number; points?: number };
+export type Attempt = { id?: string; seed?: number; player?: Player; round?: number; start: number; end?: number; points?: number };
 const prefix = "dsa.score.1.";
 const cache = new Map<string, string>();
 function read<T>(key: string): T | undefined {
@@ -40,33 +40,41 @@ export function bestScore(game: ArcadeGame) {
 	}
 	return scores.length ? Math.max(...scores) : undefined;
 }
-export function finishAttempt(game: ArcadeGame, points: number, time = Date.now(), round?: number) {
+export function finishAttempt(game: ArcadeGame, points: number, time = Date.now(), round?: number, seed?: number) {
 	const run = currentAttempt(game);
 	if (!run) return;
 	if (run.end !== undefined) return run;
 	const end = Math.max(run.start, Math.floor(time / 1000));
-	const result = { ...run, end, points, round };
+	const result = { ...run, end, points, round, seed, id: crypto.randomUUID() };
 	write("history", [{ game, run: result }, ...savedReceipts()]);
 	write(game, result);
 	write(game + ".best", Math.max(bestScore(game) ?? 0, points));
-	const template = import.meta.env.VITE_RESULTS_FORM;
-	if (template && result.player?.code) {
-		const player = result.player;
-		const seconds = end - run.start;
-		void checkCode(game, run.start, seconds, points, player).then(checksum => {
-			const page = new URL(template);
-			const values = [player.code, game, round, new Date(run.start * 1000).toISOString(), seconds, points, checksum, crypto.randomUUID(), new URLSearchParams(location.search).get("seed")];
-			const body = new URLSearchParams();
-			for (const [key, marker] of page.searchParams) {
-				if (key.startsWith("entry.") && /^field[0-8]$/.test(marker))
-					body.set(key, String(values[Number(marker.slice(5))] ?? ""));
-			}
-			page.search = "";
-			page.pathname = page.pathname.replace(/viewform$/, "formResponse");
-			return fetch(page, { method: "POST", body, mode: "no-cors", credentials: "omit", keepalive: true });
-		}).catch(() => { /* The local receipt remains available offline. */ });
+	if (result.player?.code && !globalThis.navigator?.webdriver) {
+		void resultFields(game, result).then(body => fetch(resultsEndpoint, {
+			method: "POST", body, mode: "no-cors", credentials: "omit", keepalive: true, referrerPolicy: "no-referrer",
+		})).catch(() => { /* The receipt can be resent from the records tab. */ });
 	}
 	return result;
+}
+export const resultsEndpoint = "https://docs.google.com/forms/d/e/1FAIpQLSem3zuGzsQc1cLc4xt2aC59ItEkKXGY52gqZVyclxE-VjUOQg/formResponse";
+
+export async function resultFields(game: ArcadeGame, run: Attempt) {
+	const code = run.player?.code;
+	if (!run.player || !code) throw new Error("У попытки нет кода участника.");
+	if (run.end === undefined || run.points === undefined) throw new Error("Попытка не завершена.");
+	const seconds = run.end - run.start;
+	const checksum = await checkCode(game, run.start, seconds, run.points, run.player);
+	return new URLSearchParams({
+		"entry.188013976": code,
+		"entry.56381811": game,
+		"entry.1077375706": String(run.round ?? ""),
+		"entry.1786373935": new Date(run.start * 1000).toISOString(),
+		"entry.1435222878": String(seconds),
+		"entry.1923382787": String(run.points),
+		"entry.1031876973": checksum,
+		"entry.1789119721": run.id ?? [code, game, run.start, checksum].join("-"),
+		"entry.424408468": String(run.seed ?? ""),
+	});
 }
 export type SavedReceipt = { game: ArcadeGame; run: Attempt };
 export function savedReceipts(): SavedReceipt[] {

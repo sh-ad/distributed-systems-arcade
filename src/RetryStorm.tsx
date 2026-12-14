@@ -180,7 +180,7 @@ export function RetryStorm({
 			/>
 			{s.phase === "results" && !replay ? (
 				<Result
-                    receipt={<ScoreReceipt game="retry-storm" round={s.level} points={Math.round(1000 * s.metrics.answered / Math.max(1, s.metrics.originals))} />}
+                    receipt={<ScoreReceipt seed={s.seed} game="retry-storm" round={s.level} points={Math.round(1000 * s.metrics.answered / Math.max(1, s.metrics.originals))} />}
 					state={s}
 					restart={restart}
 					replay={() => {

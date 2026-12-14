@@ -4,7 +4,7 @@ import { beginAttempt, bestScore, checkCode, clearScores, finishAttempt } from "
 test("финиш фиксируется один раз, следующая попытка сохраняет максимум", () => {
 	clearScores();
 	beginAttempt("index-factory", 1000);
-	expect(finishAttempt("index-factory", 80, 3000)).toEqual({ start: 1, end: 3, points: 80 });
+	expect(finishAttempt("index-factory", 80, 3000)).toEqual({ start: 1, end: 3, points: 80, id: expect.any(String) });
 	expect(finishAttempt("index-factory", 42, 8000)?.end).toBe(3);
 	beginAttempt("index-factory", 9000);
 	expect(finishAttempt("index-factory", 0, 10000)?.points).toBe(0);

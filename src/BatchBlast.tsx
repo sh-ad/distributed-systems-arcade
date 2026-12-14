@@ -528,7 +528,7 @@ function Round({
 				/>
 				{result ? (
 					<Results
-                        receipt={!openRecording && <ScoreReceipt game="batch-blast" round={level} points={getBatchBlastResult(game).score} />}
+                        receipt={!openRecording && <ScoreReceipt seed={game.seed} game="batch-blast" round={level} points={getBatchBlastResult(game).score} />}
 						openRecording={openRecording}
 						game={game}
 						onHome={onHome}

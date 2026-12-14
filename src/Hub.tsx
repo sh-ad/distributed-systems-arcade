@@ -1,4 +1,5 @@
 import { readCheckpoint } from "./attemptSeed";
+import { ResendResults } from "./ResendResults";
 import { ReceiptDetails } from "./ScoreReceipt";
 import { cleanName, participants, readPlayer, savePlayer, selectPlayer } from "./player";
 import { ScoreCheck } from "./ScoreCheck";
@@ -321,6 +322,7 @@ export function Hub({
 							const score = bestScore(game);
                             return <p key={game}>{gameBriefs[game].name} · <strong>{score ?? "Ещё нет результата"}</strong></p>;
 						})}
+					<ResendResults receipts={savedReceipts()} />
 					<ScoreCheck />
                     {savedReceipts().map(({game, run}, i) => <ReceiptDetails key={game + "-" + run.start + "-" + i} game={game} receipt={run} archived />)}
                     </section>}

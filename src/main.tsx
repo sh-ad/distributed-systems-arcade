@@ -313,7 +313,7 @@ function Arcade({
 				/>
 				{s.finished ? (
 					<Review
-                        receipt={page === "play" && <ScoreReceipt game="exactly-once" round={s.level} points={getResult(s).score} />}
+                        receipt={page === "play" && <ScoreReceipt seed={s.seed} game="exactly-once" round={s.level} points={getResult(s).score} />}
 						game={s}
 						onHome={home}
 						onRetry={() => start(s.level, undefined, currentMode)}

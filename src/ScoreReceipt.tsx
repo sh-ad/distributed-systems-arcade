@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { bestScore, checkCode, finishAttempt, type Attempt } from "./score";
 import { gameBriefs, type ArcadeGame } from "./ui/gameBriefs";
 
-export function ScoreReceipt({ game, points, time, round }: { game: ArcadeGame; points: number; time?: number; round?: number }) {
+export function ScoreReceipt({ game, points, time, round, seed }: { game: ArcadeGame; points: number; time?: number; round?: number; seed?: number }) {
 	const [receipt, setReceipt] = useState<Awaited<ReturnType<typeof finishAttempt>>>();
-	useEffect(() => { setReceipt(finishAttempt(game, points, time, round)); }, [game, points, time, round]);
+	useEffect(() => { setReceipt(finishAttempt(game, points, time, round, seed)); }, [game, points, time, round, seed]);
 	return receipt ? <ReceiptDetails game={game} receipt={receipt} /> : null;
 }
 

@@ -25,6 +25,6 @@ export function IndexStation({ seed, home }: { seed: number; home: () => void })
 	return <main className="index-station">
 		<ArcadeTopbar title="Index Factory" onHome={home} />
 		<iframe ref={frame} title="Index Factory" srcDoc={html.replace('const fixedSeed = Number(address.get("seed") ?? 1207) >>> 0;', "const fixedSeed = " + seed + ";")} style={{ border: 0, flex: 1, width: "100%", minHeight: 0 }} />
-		{target && createPortal(target.dataset.practice === "true" ? <p>Тренировка · вне зачёта</p> : <ScoreReceipt game="index-factory" points={Number(target.dataset.annualScore)} time={Number(target.dataset.end)} />, target)}
+		{target && createPortal(target.dataset.practice === "true" ? <p>Тренировка · вне зачёта</p> : <ScoreReceipt seed={Number(target.dataset.seed)} game="index-factory" points={Number(target.dataset.annualScore)} time={Number(target.dataset.end)} />, target)}
 	</main>;
 }

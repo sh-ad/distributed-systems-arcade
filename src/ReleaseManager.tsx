@@ -476,7 +476,7 @@ export function ReleaseManager({
 										хранилище — {s.rows.length}.
 									</p>
 								)}
-								{practice ? <p>Разбор партии · вне зачёта</p> : <ScoreReceipt game="release-manager" round={level} points={timedOut ? 0 : releaseScore(s)} time={finishedAt ?? deadline ?? undefined} />}
+								{practice ? <p>Разбор партии · вне зачёта</p> : <ScoreReceipt seed={seed} game="release-manager" round={level} points={timedOut ? 0 : releaseScore(s)} time={finishedAt ?? deadline ?? undefined} />}
                                 {status === "won" && (
 									<div className="rm-score">
 										<strong data-testid="rm-score">{releaseScore(s)} / 1000</strong>
