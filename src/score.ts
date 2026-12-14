@@ -49,6 +49,23 @@ export function finishAttempt(game: ArcadeGame, points: number, time = Date.now(
 	write("history", [{ game, run: result }, ...savedReceipts()]);
 	write(game, result);
 	write(game + ".best", Math.max(bestScore(game) ?? 0, points));
+	const template = import.meta.env.VITE_RESULTS_FORM;
+	if (template && result.player?.code) {
+		const player = result.player;
+		const seconds = end - run.start;
+		void checkCode(game, run.start, seconds, points, player).then(checksum => {
+			const page = new URL(template);
+			const values = [player.code, game, round, new Date(run.start * 1000).toISOString(), seconds, points, checksum, crypto.randomUUID(), new URLSearchParams(location.search).get("seed")];
+			const body = new URLSearchParams();
+			for (const [key, marker] of page.searchParams) {
+				if (key.startsWith("entry.") && /^field[0-8]$/.test(marker))
+					body.set(key, String(values[Number(marker.slice(5))] ?? ""));
+			}
+			page.search = "";
+			page.pathname = page.pathname.replace(/viewform$/, "formResponse");
+			return fetch(page, { method: "POST", body, mode: "no-cors", credentials: "omit", keepalive: true });
+		}).catch(() => { /* The local receipt remains available offline. */ });
+	}
 	return result;
 }
 export type SavedReceipt = { game: ArcadeGame; run: Attempt };

@@ -8,11 +8,10 @@ export function PlayerEntry({ children }: { children: ReactNode }) {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);
 		const name = { first: cleanName(String(data.get("first"))), last: cleanName(String(data.get("last"))) };
-		savePlayer(name);
-		setPlayer(name);
+		setPlayer(savePlayer(name));
 	}}>
 		<h1>Как тебя зовут?</h1>
-		<p>Имя и фамилия появятся в итогах партии и сохранятся в этом браузере.</p>
+		<p>Имя и фамилия появятся в итогах партии и сохранятся в этом браузере. Для учёта результатов тебе будет присвоен код из пяти символов.</p>
 		<label>Имя<input name="first" autoComplete="given-name" required pattern={".*\\S.*"} maxLength={80} /></label>
 		<label>Фамилия<input name="last" autoComplete="family-name" required pattern={".*\\S.*"} maxLength={80} /></label>
 		<button type="submit">Продолжить</button>

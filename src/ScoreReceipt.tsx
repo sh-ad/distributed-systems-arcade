@@ -27,6 +27,7 @@ export function ReceiptDetails({ game, receipt, archived = false }: {game: Arcad
 		<h3>{archived ? gameBriefs[game].name : "Итоги партии"}</h3>
 		{receipt.round && <p>Раунд {receipt.round}</p>}
 		{receipt.player && <p>Игрок <strong>{receipt.player.first} {receipt.player.last}</strong></p>}
+		{receipt.player?.code && <p>Код участника <strong>{receipt.player.code}</strong></p>}
 		<p>Очки за партию <strong>{receipt.points}</strong> · Личный рекорд <strong>{bestScore(game)}</strong></p>
 		<p>Запуск <time dateTime={date.toISOString()}>{date.toLocaleString("ru-RU", {timeZone: "UTC"})} UTC</time></p>
 		<p>Время игры <b>{Math.floor(seconds / 60)} мин {seconds % 60} с</b></p>

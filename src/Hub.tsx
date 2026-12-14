@@ -1,6 +1,6 @@
 import { readCheckpoint } from "./attemptSeed";
 import { ReceiptDetails } from "./ScoreReceipt";
-import { readPlayer } from "./player";
+import { cleanName, participants, readPlayer, savePlayer, selectPlayer } from "./player";
 import { ScoreCheck } from "./ScoreCheck";
 import { bestScore, clearScores, savedReceipts } from "./score";
 import { gameBriefs, type ArcadeGame } from "./ui/gameBriefs";
@@ -31,6 +31,32 @@ import { clearGameIntros } from "./ui/GameEntry";
 import { resetFirstRoundGuides } from "./ui/FirstRoundGuide";
 import { ArcadeTopbar } from "./ui/ArcadeTopbar";
 export const levels = roundNames;
+function ParticipantList() {
+	const [active, setActive] = useState(readPlayer);
+	return <section aria-label="Участники">
+		<p><strong>{active?.first} {active?.last}</strong> · Код <code>{active?.code}</code></p>
+		<details><summary>Список участников</summary>
+			<p>Профили сохранены в этом браузере.</p>
+			<ul>{participants().map(person => <li key={person.code}>
+				<button type="button" disabled={active?.code === person.code} onClick={() => setActive(selectPlayer(person))}>
+					{person.first} {person.last} · {person.code}
+				</button>
+			</li>)}</ul>
+			<form onSubmit={event => {
+				event.preventDefault();
+				const form = event.currentTarget;
+				const data = new FormData(form);
+				setActive(savePlayer({ first: cleanName(String(data.get("first"))), last: cleanName(String(data.get("last"))) }));
+				form.reset();
+			}}>
+				<label>Имя <input required pattern={".*\\S.*"} name="first" maxLength={80} /></label>
+				<label>Фамилия <input required pattern={".*\\S.*"} name="last" maxLength={80} /></label>
+				<button type="submit">Добавить участника</button>
+			</form>
+		</details>
+	</section>;
+}
+
 export function Hub({
 	profile,
 	start,
@@ -257,6 +283,7 @@ export function Hub({
 							«Высоконагруженные приложения»
 						</p>
 					</header>
+					<ParticipantList />
 					<div className="station-grid">
 						{stations.map((station) => (
 							<article
