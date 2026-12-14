@@ -16,7 +16,7 @@ try {
       await page.getByRole("button", { name: /Игровой зал/ }).first().click();
       await page.getByTestId("index-start").click();
       const game = page.frameLocator('iframe[title="Index Factory"]');
-      await game.getByRole("heading", { name: /Валера, база горит/ }).waitFor();
+      await game.getByRole("heading", { name: "Индексы базы данных", exact: true }).waitFor();
       await game.locator('[data-action="scan"]').click();
       assert.equal(await game.locator('.visited').count(), 10);
       await page.screenshot({ path: `/tmp/index-factory-arcade-${base.startsWith("http") ? "vite" : "file"}-${viewport.width}.png` });
