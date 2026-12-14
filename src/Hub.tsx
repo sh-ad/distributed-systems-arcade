@@ -1,3 +1,6 @@
+import { ScoreCheck } from "./ScoreCheck";
+import { bestScore, clearScores } from "./score";
+import { gameBriefs, type ArcadeGame } from "./ui/gameBriefs";
 import { readNetworkProgress, networkKey } from "./networkProgress";
 import { useMemo, useState, type ReactNode } from "react";
 import {
@@ -99,7 +102,7 @@ export function Hub({
 		(best, award) => Math.max(best, award.score),
 		0,
 	);
-	const hasRecords = Boolean(
+	const hasRecords = Boolean(Object.keys(gameBriefs).some(g => bestScore(g as ArcadeGame) !== undefined) ||
 		records.length ||
 			batch.bests.length ||
 			retryCount ||
@@ -318,6 +321,13 @@ export function Hub({
 			) : (
 				<section className="archive">
 					<h1>{tab}</h1>
+					{tab === "Рекорды" && <section aria-label="Личные рекорды"><h2>Лучшие очки за одну партию</h2>
+						{(Object.keys(gameBriefs) as ArcadeGame[]).map(game => {
+							const score = bestScore(game);
+                            return <p key={game}>{gameBriefs[game].name} · <strong>{score ?? "Ещё нет результата"}</strong></p>;
+						})}
+					<ScoreCheck />
+                    </section>}
 					{tab === "Рекорды" && releaseCount > 0 && (
 						<p data-testid="release-campaign-score">
 							Release Manager · Принято {releaseCount} из {releaseLevels.length}{" "}
@@ -423,7 +433,8 @@ export function Hub({
 							type="button"
 							onClick={() => {
 								if (confirm) {
-									clearRelease();
+									clearScores();
+                                    clearRelease();
 									resetFirstRoundGuides();
 									clearGameIntros();
 									try {

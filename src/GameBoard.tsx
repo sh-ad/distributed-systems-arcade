@@ -1,3 +1,4 @@
+import { beginAttempt, currentAttempt } from "./score";
 import { useEffect, useRef } from "react";
 import { FirstRoundGuide } from "./ui/FirstRoundGuide";
 import {
@@ -20,6 +21,9 @@ export function GameBoard({
 	onDecision: (action: Decision) => void;
 	onNext: () => void;
 }) {
+	useEffect(() => {
+        if (!game.decisions.length || !currentAttempt("exactly-once")) beginAttempt("exactly-once");
+    }, [game.decisions.length]);
 	const latest = game.decisions.at(-1);
 	const event = game.events[game.decisions.length - (game.feedback ? 1 : 0)];
 	const result = getResult(game);

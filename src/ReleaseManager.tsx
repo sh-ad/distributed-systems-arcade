@@ -1,3 +1,5 @@
+import { ScoreReceipt } from "./ScoreReceipt";
+import { beginAttempt, currentAttempt } from "./score";
 import { ArcadeTopbar } from "./ui/ArcadeTopbar";
 import { FirstRoundGuide } from "./ui/FirstRoundGuide";
 import { useEffect, useState } from "react";
@@ -207,6 +209,9 @@ export function ReleaseManager({
 		return { state: initial(level, seed), deadline: null as number | null, finishedAt: null as number | null };
 	});
 	const { state: s, deadline, finishedAt } = attempt;
+	useState(() => {
+		if (!resume || (!currentAttempt("release-manager") && s.status === "playing")) beginAttempt("release-manager");
+	});
 	const [now, setNow] = useState(Date.now);
 	const [index, pick] = useState(() => Math.max(0, s.exchanges.findIndex((entry) => entry.issue)));
 	const [side, tab] = useState<Side>(s.incident?.side ?? "request");
@@ -284,15 +289,18 @@ export function ReleaseManager({
 	function branch(n: number) {
 		const time = Date.now();
 		if (ready || status === "won" || timedOut || !beforeDeadline(time)) return;
+		if (status !== "playing") beginAttempt("release-manager", time);
 		show(replay(level, seed, s.log.slice(0, n)), time);
 	}
 	function restart() {
 		tab("request");
+		beginAttempt("release-manager");
 		show(initial(level, seed), Date.now(), null);
 	}
 	function begin() {
 		if (!ready || c.timeLimitSeconds === null) return;
 		const time = Date.now();
+		beginAttempt("release-manager", time);
 		show(s, time, time + c.timeLimitSeconds * 1000);
 	}
 	return (
@@ -466,7 +474,8 @@ export function ReleaseManager({
 										хранилище — {s.rows.length}.
 									</p>
 								)}
-								{status === "won" && (
+								<ScoreReceipt game="release-manager" points={timedOut ? 0 : releaseScore(s)} time={finishedAt ?? deadline ?? undefined} />
+                                {status === "won" && (
 									<div className="rm-score">
 										<strong data-testid="rm-score">{releaseScore(s)} / 1000</strong>
 										<span>Очки за релиз</span>

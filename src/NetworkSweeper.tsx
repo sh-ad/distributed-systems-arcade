@@ -1,3 +1,5 @@
+import { ScoreReceipt } from "./ScoreReceipt";
+import { beginAttempt, currentAttempt } from "./score";
 import { ArcadeTopbar } from "./ui/ArcadeTopbar";
 import { FirstRoundGuide } from "./ui/FirstRoundGuide";
 import { useEffect, useState } from "react";
@@ -44,6 +46,7 @@ function restored() {
 }
 export function NetworkSweeper({ onHome }: { onHome: () => void }) {
   const [state, setState] = useState(restored);
+  useState(() => { if (!state.history.length || (!currentAttempt("network-sweeper") && state.status !== "won")) beginAttempt("network-sweeper"); });
   const [focus, setFocus] = useState<number | null>(null);
   const [best, setBest] = useState(() => readNetworkProgress().best);
   const [review, setReview] = useState(false);
@@ -54,7 +57,7 @@ export function NetworkSweeper({ onHome }: { onHome: () => void }) {
     if (state.status === "won") setReview(true);
   }, [state, best]);
   const send = (action: Action) => setState(s => apply(s, action));
-  const reset = () => { setReview(false); setFocus(null); setState(initial()); };
+  const reset = () => { beginAttempt("network-sweeper"); setReview(false); setFocus(null); setState(initial()); };
   const p = state.perspective;
   const numbers = clues(world, p);
   const possible = compatible(numbers, state.observations[p]);
@@ -94,7 +97,7 @@ export function NetworkSweeper({ onHome }: { onHome: () => void }) {
     <button type="button" className="ns-submit" disabled={state.selected.length !== 3} onClick={() => send({ type: "submit" })}>Отправить запись {state.selected.length !== 3 && `· выбери ещё ${3 - state.selected.length}`}</button>
     <div className="ns-bottom"><button type="button" onClick={reset}>Начать заново</button><span>Лучший результат {best ? "★".repeat(best) : "—"}</span></div>
     </aside></div>
-    {state.status === "won" && review && <div className="ns-overlay"><section className="ns-review arcade-result-sheet" role="dialog" aria-modal="true" aria-labelledby="ns-result"><button className="ns-close" type="button" onClick={() => setReview(false)} aria-label="Закрыть разбор">×</button><h2 id="ns-result">Три ответа получены</h2><p className="ns-stars">{"★".repeat(state.stars)}{"☆".repeat(3 - state.stars)} <span>· проверок {state.probes}</span></p><div className="ns-groups"><div><b>Точка A</b><strong>S1 · S5</strong><span>2 ответа</span></div><div><b>Точка B</b><strong>S2 · S3 · S4</strong><span>3 ответа</span></div></div><h3>Как найти тройку</h3><p>В B центральный сервер отвечает. Каждое число указывает, что один из двух соседних угловых серверов не отвечает. Проверка любого угла позволяет вывести остальные.</p><h3>Что произошло?</h3><p>S3 не ответил из A, но ответил из B. Все пять серверов работают, связь между двумя группами разделена. Это сетевое разделение (network partition).</p><p>Большинство необходимо многим протоколам записи. Одной доступности большинства недостаточно, чтобы доказать согласованность.</p><button type="button" className="ns-submit" onClick={reset}>Переиграть</button><button type="button" className="ns-link" onClick={onHome}>В игровой зал</button></section></div>}
+    {state.status === "won" && review && <div className="ns-overlay"><section className="ns-review arcade-result-sheet" role="dialog" aria-modal="true" aria-labelledby="ns-result"><button className="ns-close" type="button" onClick={() => setReview(false)} aria-label="Закрыть разбор">×</button><h2 id="ns-result">Три ответа получены</h2><ScoreReceipt game="network-sweeper" points={state.stars * 100} /><p className="ns-stars">{"★".repeat(state.stars)}{"☆".repeat(3 - state.stars)} <span>· проверок {state.probes}</span></p><div className="ns-groups"><div><b>Точка A</b><strong>S1 · S5</strong><span>2 ответа</span></div><div><b>Точка B</b><strong>S2 · S3 · S4</strong><span>3 ответа</span></div></div><h3>Как найти тройку</h3><p>В B центральный сервер отвечает. Каждое число указывает, что один из двух соседних угловых серверов не отвечает. Проверка любого угла позволяет вывести остальные.</p><h3>Что произошло?</h3><p>S3 не ответил из A, но ответил из B. Все пять серверов работают, связь между двумя группами разделена. Это сетевое разделение (network partition).</p><p>Большинство необходимо многим протоколам записи. Одной доступности большинства недостаточно, чтобы доказать согласованность.</p><button type="button" className="ns-submit" onClick={reset}>Переиграть</button><button type="button" className="ns-link" onClick={onHome}>В игровой зал</button></section></div>}
     {state.status === "won" && !review && <button type="button" className="ns-review-button" onClick={() => setReview(true)}>Открыть разбор</button>}
   </main>;
 }

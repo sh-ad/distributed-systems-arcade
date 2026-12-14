@@ -6,12 +6,12 @@ import {
 } from "./sim/exactlyOnce";
 
 export function Review({
-	game,
+	game, receipt,
 	onRetry,
 	onNext,
 	onHome,
 }: {
-	game: ExactlyOnceState;
+	game: ExactlyOnceState; receipt: React.ReactNode;
 	onRetry: () => void;
 	onNext?: () => void;
 	onHome: () => void;
@@ -30,6 +30,7 @@ export function Review({
 					? "Каждый уникальный платёж начислен ровно один раз."
 					: `Лишние начисления — ${result.extra} ₽. Недополучено — ${result.missing} ₽.`}
 			</p>
+			{receipt}
 			<div className="eo-result-stats">
 				<div>
 					<span>Верных решений</span>

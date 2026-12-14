@@ -1,3 +1,5 @@
+import { ScoreReceipt } from "./ScoreReceipt";
+import { beginAttempt } from "./score";
 import { useGameHelpOpen } from "./ui/GameEntry";
 import { FirstRoundGuide } from "./ui/FirstRoundGuide";
 import { ArcadeTopbar } from "./ui/ArcadeTopbar";
@@ -276,6 +278,7 @@ function Round({
 	const send = (action: BatchBlastAction) => {
 		if (disabled || game.match) return;
 		prime();
+		if (!ready) beginAttempt("batch-blast");
 		queueBatchBlastAction(game, action);
 		setReady(true);
 		setFeedback(null);
@@ -527,6 +530,7 @@ function Round({
 				/>
 				{result ? (
 					<Results
+                        receipt={!openRecording && <ScoreReceipt game="batch-blast" points={getBatchBlastResult(game).score} />}
 						openRecording={openRecording}
 						game={game}
 						onHome={onHome}

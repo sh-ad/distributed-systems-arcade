@@ -8,14 +8,14 @@ import { Board } from "./Board";
 import { medalText } from "./progress";
 import { seconds, timer } from "./tutorial";
 export function Results({
-	game,
+	game, receipt,
 	openRecording,
 	onHome,
 	onRetry,
 	onNext,
 	reduced,
 }: {
-	game: BatchBlastState;
+	game: BatchBlastState; receipt: React.ReactNode;
 	openRecording?: boolean;
 	onHome: () => void;
 	onRetry: () => void;
@@ -49,6 +49,7 @@ export function Results({
 				Уровень {game.level} · {game.config.title}
 			</p>
 			<h1>{won ? "Смена закрыта" : "Попробуем ещё?"}</h1>
+            {receipt}
 			<p className="bb-medal">
 				{medalText[r.medal]} · {Math.round(r.onTimeRate * 100)}% вовремя
 			</p>

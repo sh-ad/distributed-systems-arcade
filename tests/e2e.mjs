@@ -47,6 +47,9 @@ try {
 			}
 			assert.equal(steps, [8, 14, 24][level - 1]);
 			assert.equal(await action("result").getAttribute("data-success"), "true");
+			const receipt = page.getByRole("region", {name: "Итоги партии"});
+			await page.waitForFunction(() => /^[0-9A-V]{6}$/.test(document.querySelector(".score-receipt code")?.textContent ?? ""));
+			assert.match(await receipt.innerText(), /Очки за партию 1000/);
 			await page.getByText("Разобрать решения", { exact: false }).click();
 			assert.equal(await page.locator(".eo-result li").count(), steps);
 			await back();

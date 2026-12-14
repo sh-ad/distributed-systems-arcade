@@ -1,0 +1,61 @@
+import { readProfile } from "./profile";
+import { readNetworkProgress } from "./networkProgress";
+import { readBatchProgress } from "./batch/progress";
+import { readRelease } from "./releaseProgress";
+import { gameBriefs, type ArcadeGame } from "./ui/gameBriefs";
+
+type Attempt = { start: number; end?: number; points?: number };
+const prefix = "dsa.score.1.";
+const cache = new Map<string, string>();
+function read<T>(key: string): T | undefined {
+	try {
+		return JSON.parse(localStorage.getItem(prefix + key) ?? "null") ?? undefined;
+	} catch {
+		return JSON.parse(cache.get(key) ?? "null") ?? undefined;
+	}
+}
+function write(key: string, value: unknown) {
+	const json = JSON.stringify(value);
+	cache.set(key, json);
+	try { localStorage.setItem(prefix + key, json); } catch { /* Session fallback. */ }
+}
+export function beginAttempt(game: ArcadeGame, time = Date.now()) {
+	write(game, { start: Math.floor(time / 1000) });
+}
+export function currentAttempt(game: ArcadeGame) {
+	return read<Attempt>(game);
+}
+export function bestScore(game: ArcadeGame) {
+	const saved = read<number>(game + ".best");
+	const scores: number[] = saved === undefined ? [] : [saved];
+	if (game === "exactly-once") scores.push(...Object.values(readProfile().awards).map(a => a.score));
+	if (game === "batch-blast") scores.push(...readBatchProgress().bests.map(a => a.score));
+	if (game === "release-manager") scores.push(...Object.values(readRelease().bests).map(a => a.score));
+	if (game === "network-sweeper") {
+		const stars = readNetworkProgress().best;
+		if (stars) scores.push(100 * stars);
+	}
+	return scores.length ? Math.max(...scores) : undefined;
+}
+export function finishAttempt(game: ArcadeGame, points: number, time = Date.now()) {
+	const run = currentAttempt(game);
+	if (!run) return;
+	if (run.end !== undefined) return run;
+	const end = Math.max(run.start, Math.floor(time / 1000));
+	const result = { start: run.start, end, points };
+	write(game, result);
+	write(game + ".best", Math.max(bestScore(game) ?? 0, points));
+	return result;
+}
+export function clearScores() {
+	for (const game of Object.keys(gameBriefs) as ArcadeGame[]) {
+		write(game, null);
+		write(game + ".best", null);
+	}
+}
+export async function checkCode(game: ArcadeGame, start: number, seconds: number, points: number) {
+	const data = JSON.stringify(["DSA1", game, start, seconds, points]);
+	const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(data)));
+	const value = new DataView(hash.buffer).getUint32(0) >>> 2;
+	return value.toString(32).toUpperCase().padStart(6, "0");
+}

@@ -4,13 +4,13 @@ import { missions } from "./campaign";
 import { medalFor } from "./metrics";
 import { medalNames } from "./progress";
 export function Result({
-	state: s,
+	state: s, receipt,
 	restart,
 	replay,
 	next,
 	home,
 }: {
-	state: RetryStormState;
+	state: RetryStormState; receipt: React.ReactNode;
 	restart: () => void;
 	replay: () => void;
 	next: () => void;
@@ -31,6 +31,7 @@ export function Result({
 						? "Шлюз перегружен"
 						: "Слишком мало ответов"}
 			</h1>
+            {receipt}
 			<p>
 				Ответ получили {m.answered} из {m.originals} клиентов. Для победы нужно{" "}
 				{Math.round(missions[s.level].goal * 100)}% и хотя бы одна единица

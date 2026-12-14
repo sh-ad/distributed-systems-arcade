@@ -1900,6 +1900,7 @@ select {
 			// guideDone still applies for the rest of this page.
 		}
 	}
+	let startedAt = Date.now(), endedAt;
 	let state = createGame(fixedSeed),
 		selectedTable = "products",
 		selectedQuery = "sku",
@@ -2233,7 +2234,7 @@ select {
 			.sort((a, b) => b.q.work - a.q.work);
 		const ok = r.score >= 75 && done >= 8;
 		const months = new Set(r.incidents.map((i) => i.month)).size;
-		return `<section class="annual"><div class="module-tag">31 декабря · Сценарий ${state.seed}</div><h1>${ok ? "Год выдержали" : "Год на разборе"}</h1><p>Закрыто ${done} из 12 обязательств. Для успешного года нужны 8 выполненных задач и средняя оценка 75.</p><div class="totals"><div><b>${r.score}/100</b><small>средняя оценка</small></div><div><b>${r.episodes.length}</b><small>инцидентов за ${months} мес.</small></div><div><b>${Math.round((100 * history.reduce((n, h) => n + h.metrics.sla, 0)) / 12)}%</b><small>групп в SLA в среднем</small></div></div><div class="report-columns"><div><h2>Обязательства бизнеса</h2>${history.map((h) => `<details><summary>${h.requirement.passed ? "✓" : "×"} ${MONTHS[h.month - 1]} · ${h.requirement.name}</summary><p>${h.requirement.detail} · ${h.score} баллов</p></details>`).join("")}</div><div><h2>Архитектурные решения</h2><p>${wins.length ? `${MONTHS[wins[0].month - 1]} · ${wins[0].q.reason}` : "Все группы чтения сканировали таблицы."}</p><p>${maintenance.length ? `${MONTHS[maintenance[0].month - 1]} · ${maintenance[0].q.label}. ${maintenance[0].q.reason}` : "Запись обходилась без обслуживания индексов."}</p><p>Пиковое использование диска ${Math.round(Math.max(...history.map((h) => h.metrics.disk / h.metrics.diskLimit)) * 100)}%, памяти ${Math.round(Math.max(...history.map((h) => h.metrics.memory / h.metrics.memoryLimit)) * 100)}%.</p>${history
+		return `<section class="annual"><div class="module-tag">31 декабря · Сценарий ${state.seed}</div><div data-annual-score="${r.score}" data-start="${startedAt}" data-end="${endedAt}"></div><h1>${ok ? "Год выдержали" : "Год на разборе"}</h1><p>Закрыто ${done} из 12 обязательств. Для успешного года нужны 8 выполненных задач и средняя оценка 75.</p><div class="totals"><div><b>${r.score}/100</b><small>средняя оценка</small></div><div><b>${r.episodes.length}</b><small>инцидентов за ${months} мес.</small></div><div><b>${Math.round((100 * history.reduce((n, h) => n + h.metrics.sla, 0)) / 12)}%</b><small>групп в SLA в среднем</small></div></div><div class="report-columns"><div><h2>Обязательства бизнеса</h2>${history.map((h) => `<details><summary>${h.requirement.passed ? "✓" : "×"} ${MONTHS[h.month - 1]} · ${h.requirement.name}</summary><p>${h.requirement.detail} · ${h.score} баллов</p></details>`).join("")}</div><div><h2>Архитектурные решения</h2><p>${wins.length ? `${MONTHS[wins[0].month - 1]} · ${wins[0].q.reason}` : "Все группы чтения сканировали таблицы."}</p><p>${maintenance.length ? `${MONTHS[maintenance[0].month - 1]} · ${maintenance[0].q.label}. ${maintenance[0].q.reason}` : "Запись обходилась без обслуживания индексов."}</p><p>Пиковое использование диска ${Math.round(Math.max(...history.map((h) => h.metrics.disk / h.metrics.diskLimit)) * 100)}%, памяти ${Math.round(Math.max(...history.map((h) => h.metrics.memory / h.metrics.memoryLimit)) * 100)}%.</p>${history
 			.filter((h) => h.note)
 			.map((h) => `<p>${MONTHS[h.month - 1]} · ${h.note}</p>`)
 			.join(
@@ -2241,6 +2242,8 @@ select {
 			)}<details><summary>Журнал изменений (${r.decisions.length})</summary>${r.decisions.map((d) => `<p>${MONTHS[d.month - 1]} · ${d.text}</p>`).join("") || "<p>Индексы не менялись.</p>"}</details><details><summary>Хронология инцидентов</summary>${r.episodes.map((e) => `<p>${MONTHS[e.start - 1]} · ${e.title} · ${e.end - e.start + 1} мес. ${e.detail}</p>`).join("") || "<p>Инцидентов не было.</p>"}</details></div></div><div class="buttons">${button("Повторить этот год", "retry", "primary")}${button("Новый сценарий", "new", "secondary")}</div></section>`;
 	}
 	function start(seed) {
+		startedAt = Date.now();
+		endedAt = undefined;
 		state = createGame(seed);
 		selectedTable = "products";
 		selectedQuery = "sku";
@@ -2266,6 +2269,7 @@ select {
 		app.innerHTML = `<main class="frame">${state.phase === "year-end" ? `<header class="headline">${navigation}</header>${annual()}` : `<header class="headline">
 			<div><div class="months"><span>${period} · месяц ${m} из 12</span><div class="ticks" aria-hidden="true">${MONTHS.map((_, index) => `<i class="${index + 1 <= m ? "filled" : ""}" ${index + 1 === m ? 'aria-current="date"' : ""}></i>`).join("")}</div></div>
 			<h1>Валера, база горит.</h1></div>${navigation}</header><div class="bulletin"><b>${n.actor}</b><span>${n.title}. ${n.text}</span></div><div class="workshop"><div class="left">${m === 1 && isPlanning() ? lesson() : `<div class="mission"><div class="module-tag">Задача месяца · ${seasons[m - 1]}</div><h2>${goalText[m - 1]}</h2><p>${PLANS[goal(state)].label} · цель ≤ ${budgets[goal(state)]} мс${m === 8 ? " · полнота от 90%" : ""}.</p></div>`}${tableView()}</div><aside>${workload()}${health()}<div class="calendar-next">Ближайшее событие <b>${seasons[m] || "Годовой отчёт"}</b></div></aside></div><footer class="dock"><div><small>${MONTHS[m - 1]} · ${isPlanning() ? "планирование" : "итоги"}</small><b>${isPlanning() ? "Изменения схемы" : "Период закрыт"}</b></div><div class="buttons">${isPlanning() ? button("＋ Индекс", "build", "secondary") : button("Открыть разбор", "results", "secondary")}${isPlanning() ? button("Запустить месяц", "run", "primary", 'id="runBtn"') : button(m === 12 ? "Закрыть год" : "Следующий месяц", "next", "primary")}</div></footer>`}</main>`;
+		window.frameElement?.dispatchEvent(new Event("annual-render"));
 		if (sheet) {
 			const views = {
 				builder: editor,
@@ -2431,6 +2435,7 @@ select {
 				break;
 			case "next":
 				state = nextPeriod(state);
+				if (state.phase === "year-end") endedAt = Date.now();
 				sheet = "";
 				window.scrollTo(0, 0);
 				break;

@@ -1,3 +1,5 @@
+import { ScoreReceipt } from "./ScoreReceipt";
+import { beginAttempt } from "./score";
 import { GameEntry } from "./ui/GameEntry";
 import { ArcadeTopbar } from "./ui/ArcadeTopbar";
 import { useEffect, useState } from "react";
@@ -13,7 +15,7 @@ import { NetworkSweeper } from "./NetworkSweeper";
 import { RetryStorm } from "./RetryStorm";
 import { BatchBlast } from "./BatchBlast";
 import type { BatchBlastLevel } from "./batch/levelConfig";
-import indexFactoryHtml from "./index-factory.html?raw";
+import { IndexStation } from "./IndexStation";
 import { Hub } from "./Hub";
 import { decide, nextDelivery, explain, initExactlyOnce, getResult, type ExactlyOnceState, type Decision, type Level } from "./sim/exactlyOnce";
 import {
@@ -89,10 +91,7 @@ function App() {
 			</GameEntry>;
 		case "index-factory":
 			return <GameEntry game={game} onHome={returnToHub}>
-				<main className="index-station">
-					<ArcadeTopbar title="Index Factory" onHome={returnToHub} />
-					<iframe title="Index Factory" srcDoc={indexFactoryHtml.replace('const fixedSeed = Number(address.get("seed") ?? 1207) >>> 0;', `const fixedSeed = ${scenario};`)} style={{ border: 0, flex: 1, width: "100%", minHeight: 0 }} />
-				</main>
+				<IndexStation seed={scenario} home={returnToHub} />
 			</GameEntry>;
 		case "network-sweeper":
 			return <GameEntry game={game} onHome={returnToHub}><NetworkSweeper onHome={returnToHub} /></GameEntry>;
@@ -199,7 +198,7 @@ function Arcade({
 		level: Level,
 		seed = crypto.getRandomValues(new Uint32Array(1))[0],
 		m: Mode = "практика",
-	) => open(initExactlyOnce(seed, level), m);
+	) => { beginAttempt("exactly-once"); open(initExactlyOnce(seed, level), m); };
 	function commit(state: ExactlyOnceState, selectedMode: Mode) {
 		const tape = tapeOf(state, selectedMode);
 		const next = { ...profile, last: tape };
@@ -292,6 +291,7 @@ function Arcade({
 				/>
 				{s.finished ? (
 					<Review
+                        receipt={page === "play" && <ScoreReceipt game="exactly-once" points={getResult(s).score} />}
 						game={s}
 						onHome={home}
 						onRetry={() => start(s.level, s.seed, currentMode)}

@@ -1,3 +1,5 @@
+import { ScoreReceipt } from "./ScoreReceipt";
+import { beginAttempt } from "./score";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArcadeTopbar } from "./ui/ArcadeTopbar";
 import { FirstRoundGuide } from "./ui/FirstRoundGuide";
@@ -33,6 +35,7 @@ export function RetryStorm({
 	onLevel,
 	sound,
 }: Props) {
+	useState(() => { beginAttempt("retry-storm"); });
 	const [profile, setProfile] = useState(readProgress);
 	const [s, set] = useState(() =>
 		createRetryStormState(seed, level ?? preferredLevel(profile)),
@@ -106,6 +109,7 @@ export function RetryStorm({
 		act({ type: "build", slot: i, kind });
 	}
 	function restart() {
+		beginAttempt("retry-storm");
 		set(createRetryStormState(s.seed, s.level));
 		select("dedup");
 		focus(null);
@@ -172,6 +176,7 @@ export function RetryStorm({
 			/>
 			{s.phase === "results" && !replay ? (
 				<Result
+                    receipt={<ScoreReceipt game="retry-storm" points={Math.round(1000 * s.metrics.answered / Math.max(1, s.metrics.originals))} />}
 					state={s}
 					restart={restart}
 					replay={() => {
