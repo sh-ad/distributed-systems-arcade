@@ -12,11 +12,11 @@ const tracks: Record<ArcadeGame, string> = {
 	"network-sweeper": network, "index-factory": index, "release-manager": release,
 };
 const preference = "dsa.music.enabled";
-let enabled = true;
+let enabled = false;
 
 export function GameMusic({game}: {game: ArcadeGame}) {
 	const [on, setOn] = useState(() => {
-		try { return localStorage.getItem(preference) !== "off"; } catch { return enabled; }
+		try { return localStorage.getItem(preference) === "on"; } catch { return enabled; }
 	});
 	const audio = useRef<HTMLAudioElement>(null);
 	const play = useCallback(() => {

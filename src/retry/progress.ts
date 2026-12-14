@@ -12,12 +12,12 @@ export type Progress = {
 };
 const key = "dsa.retry-defense.1";
 export function readProgress(): Progress {
-	const empty: Progress = { muted: false, medals: {} };
+	const empty: Progress = { muted: true, medals: {} };
 	try {
 		const data = JSON.parse(localStorage.getItem(key) ?? "null");
 		if (!data) return empty;
 		return {
-			muted: data.muted === true,
+			muted: data.muted !== false,
 			medals: Object.fromEntries(
 				Object.entries(data.medals ?? {}).filter(
 					([l, m]) =>
