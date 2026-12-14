@@ -646,3 +646,28 @@ button:disabled {
 .player-entry h1, .player-entry p { margin: 0; }
 .player-entry label { display: grid; gap: .35rem; }
 .player-entry input, .player-entry button { padding: .7rem; font: inherit; }
+
+.player-entry {
+	background: var(--arcade-bg);
+	color: var(--arcade-text);
+	color-scheme: dark;
+}
+.player-entry p { color: var(--arcade-muted); }
+.player-entry label { font-weight: 600; }
+.player-entry input {
+	background: var(--arcade-panel);
+	color: var(--arcade-text);
+	border: 1px solid #8091a7;
+	border-radius: .4rem;
+}
+.player-entry button {
+	background: var(--arcade-success);
+	color: #14291f;
+	border: 0;
+	border-radius: .4rem;
+	font-weight: 700;
+}
+.player-entry :is(input, button):focus-visible {
+	outline: 3px solid var(--arcade-warning);
+	outline-offset: 3px;
+}
